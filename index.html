@@ -56,6 +56,7 @@ header{display:flex;align-items:center;gap:6px;padding:8px 10px;padding-top:calc
 .gen img{width:100%;height:100%;object-fit:cover;display:block}
 .gen .tag{position:absolute;top:8px;inset-inline-start:8px;background:#000a;color:#fff;font-size:11px;padding:4px 9px;border-radius:999px}
 .gen .bar{position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--sf2)}.gen .bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .6s}
+.gen.vid{aspect-ratio:704/512;max-width:min(100%,560px)}.gen video{width:100%;height:100%;object-fit:cover;display:block;background:#000}.chip select{background:var(--sf2);color:var(--tx);border:1px solid var(--ln);border-radius:8px;padding:2px 6px;font:inherit;font-size:12px}
 .gen .ph{color:var(--mu);font-size:13px;text-align:center;padding:20px}
 .gl2{display:flex;gap:8px;margin-top:8px}.gl2 a,.gl2 button{background:var(--sf);border:1px solid var(--ln);padding:7px 14px;border-radius:999px;font-size:13px;cursor:pointer;color:var(--tx);text-decoration:none}
 .hello{margin:auto;width:100%;max-width:640px;padding:20px 16px;text-align:center}
@@ -84,6 +85,28 @@ header{display:flex;align-items:center;gap:6px;padding:8px 10px;padding-top:calc
 .kr{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--ln);font-size:14px}.kr b{color:var(--ac);font-variant-numeric:tabular-nums}
 @media(max-width:800px){#side{position:fixed;top:0;bottom:0;inset-inline-start:0;transform:translateX(100%);width:84%;max-width:330px}#side.open{transform:none}#ov.open{display:block}}
 @media(min-width:801px){#mb{display:none}}
+
+/* ---------- v4 polish ---------- */
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;background:radial-gradient(40% 35% at 18% 12%,rgba(241,185,43,.20),transparent 70%),radial-gradient(35% 30% at 88% 22%,rgba(139,92,246,.17),transparent 70%),radial-gradient(40% 35% at 55% 98%,rgba(34,211,238,.12),transparent 70%);animation:aur 16s ease-in-out infinite alternate}
+[data-theme=light] body::before{background:radial-gradient(40% 35% at 18% 12%,rgba(241,185,43,.22),transparent 70%),radial-gradient(35% 30% at 88% 22%,rgba(139,92,246,.10),transparent 70%),radial-gradient(40% 35% at 55% 98%,rgba(34,211,238,.10),transparent 70%)}
+@keyframes aur{to{transform:translate3d(4%,3%,0) scale(1.1)}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes glow{0%,100%{filter:drop-shadow(0 0 14px rgba(241,185,43,.35))}50%{filter:drop-shadow(0 0 30px rgba(241,185,43,.75))}}
+@keyframes shine{to{background-position:200% center}}
+.m{animation:rise .38s cubic-bezier(.2,.7,.2,1) both}
+.hello img{animation:glow 4.5s ease-in-out infinite}
+.hello h2{background:linear-gradient(90deg,var(--ac2),#ffe08a,var(--ac),#ffe08a,var(--ac2));background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+.cards button{transition:transform .2s,border-color .2s,box-shadow .2s;backdrop-filter:blur(6px)}
+.cards button:hover{transform:translateY(-3px);border-color:var(--ac);box-shadow:0 8px 24px -10px rgba(241,185,43,.5)}
+header{backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4)}
+#bar{box-shadow:0 10px 34px -14px rgba(0,0,0,.55),0 0 0 1px var(--ln);transition:box-shadow .25s}
+#bar:focus-within{box-shadow:0 10px 40px -12px rgba(241,185,43,.45),0 0 0 1.5px var(--ac)}
+#go{background:linear-gradient(135deg,#ffd45c,var(--ac2));box-shadow:0 4px 14px -4px rgba(241,185,43,.7);transition:transform .15s}
+#go:active{transform:scale(.92)}
+.gen{box-shadow:0 14px 40px -18px rgba(0,0,0,.6);border:1px solid var(--ln)}
+.gen .ph{background:linear-gradient(110deg,transparent 30%,rgba(241,185,43,.14) 50%,transparent 70%);background-size:200% 100%;animation:shine 1.6s linear infinite;width:100%;height:100%;display:grid;place-items:center}
+.m.b .bb pre{border:1px solid var(--ln);border-radius:12px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head><body>
 <div id="ov"></div>
 <aside id="side">
@@ -91,7 +114,6 @@ header{display:flex;align-items:center;gap:6px;padding:8px 10px;padding-top:calc
  <button class="nb" id="new"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>محادثة جديدة</button>
  <div id="list"></div>
  <div class="sf">
-  <button id="kb">📚 مصادر المعرفة</button>
   <button id="th2"><span id="thi">☀️</span><span id="thl">الوضع النهاري</span></button>
   <div class="by">Chat X · تطوير محمد فرج (Mohamed Farag)</div>
  </div>
@@ -107,7 +129,7 @@ header{display:flex;align-items:center;gap:6px;padding:8px 10px;padding-top:calc
  <div id="menu2">
   <button id="m-file">📎 رفع ملف أو صورة</button>
   <button id="m-img">🎨 إنشاء صورة</button>
-  <button id="m-kb">📚 مصادر المعرفة</button>
+  <button id="m-vid">🎬 إنشاء فيديو</button>
  </div>
  <div id="dock">
   <div id="chips"></div>
@@ -154,12 +176,15 @@ col.addEventListener('click',e=>{const c=e.target;if(c.classList.contains('cp'))
 const AV='<img class="av" src="icon-192.png" alt="">';
 function userBubble(m){const d=document.createElement('div');d.className='m u';d.innerHTML=(m.th?`<img class="th" src="${m.th}" alt="">`:'')+(m.a&&!m.th?'<div style="opacity:.7;font-size:13px">📎 '+esc(m.a)+'</div>':'')+esc(m.t||'');return d}
 function srcHtml(s){if(!s||!s.length)return'';return '<div class="srcs"><i>المصادر</i>'+s.map(x=>`<a target="_blank" rel="noopener" href="${esc(x.url)}"><b>${esc(x.tag||'•')}</b><span>${esc(x.title)}</span></a>`).join('')+'</div>'}
-function genHtml(m){const g=m.g;if(!g)return'';return `<div class="gen"><img alt="" src="${esc(g.url)}"><span class="tag">${esc(g.tag||'')}</span></div><div class="gl2"><a href="${esc(g.url)}" target="_blank" rel="noopener" download>⬇ تحميل</a><button data-act="redo" type="button">↻ إعادة</button></div>`}
+function genHtml(m){const g=m.g;if(!g)return'';
+ if(g.video){const cl=g.clips||[g.url];return `<div class="gen vid"><video id="vp" controls playsinline muted autoplay src="${esc(cl[0])}" data-i="0"></video><span class="tag">${esc(g.tag||'')} · ${cl.length} مقطع</span></div><div class="gl2">${cl.map((u,i)=>`<a href="${esc(u)}" download="chatx-video-${i+1}.mp4">⬇ مقطع ${i+1}</a>`).join('')}<button data-act="extend" type="button">➕ زوّد ثواني</button><button data-act="redo" type="button">↻ إعادة</button></div>`}
+ return `<div class="gen"><img alt="" src="${esc(g.url)}"><span class="tag">${esc(g.tag||'')}</span></div><div class="gl2"><a href="${esc(g.url)}" target="_blank" rel="noopener" download="chatx-image.png">⬇ تحميل</a><button data-act="redo" type="button">↻ إعادة</button></div>`}
+document.addEventListener('ended',e=>{const v=e.target;if(v.tagName!='VIDEO'||!v.id)return;const bb=v.closest('.bb');if(!bb)return;const links=[...bb.querySelectorAll('a[download^="chatx-video"]')];const i=+v.dataset.i+1;if(i<links.length){v.dataset.i=i;v.src=links[i].href;v.play()}},true);
 function botBubble(m){const d=document.createElement('div');d.className='m b';d.innerHTML=AV+'<div class="bb"><div class="stat"></div><div class="txt"></div><div class="ext"></div></div>';fillBot(d,m);return d}
 function fillBot(d,m,last){const bb=d.querySelector('.bb');bb.querySelector('.txt').innerHTML=md(m.t||'');bb.querySelector('.ext').innerHTML=genHtml(m)+srcHtml(m.s)+((m.t||m.g)?`<div class="acts"><button data-act="copy" type="button">📋 نسخ</button><button data-act="redo" type="button">↻ إعادة</button></div>`:'')}
-const KB=[['📖','اشرح','اشرح لي قانون نيوتن الثاني بمثال بسيط'],['🏛','تاريخ','لخّص تاريخ الدولة الأيوبية'],['🧬','علوم','Explain photosynthesis for grade 8'],['🎨','صورة','ارسم لي الأهرامات وقت الغروب']];
+const KB=[['📖','اشرح','اشرح لي قانون نيوتن الثاني بمثال بسيط'],['🏛','تاريخ','لخّص تاريخ الدولة الأيوبية'],['🧬','علوم','Explain photosynthesis for grade 8'],['🎨','صورة','ارسم لي الأهرامات وقت الغروب'],['🎬','فيديو','جمل ماشي في الصحرا وقت الغروب'],['📰','أخبار','إيه آخر الأخبار النهارده؟']];
 function hello(){col.innerHTML=`<div class="hello"><img src="icon-512.png" alt=""><h2>كيف أقدر أساعدك؟</h2><p>اسأل عن أي منهج أو معلومة. بدوّر في ويكيبيديا وويكي مصدر وويكي كتب وغيرها وأعرض لك المصادر.</p><div class="cards">${KB.map((k,i)=>`<button data-i="${i}"><b>${k[0]} ${k[1]}</b>${esc(k[2])}</button>`).join('')}</div></div>`;
- col.querySelectorAll('.cards button').forEach(b=>b.onclick=()=>{const k=KB[b.dataset.i];if(k[1]=='صورة')setImg(true);qEl.value=k[2];send()})}
+ col.querySelectorAll('.cards button').forEach(b=>b.onclick=()=>{const k=KB[b.dataset.i];if(k[1]=='صورة')setImg(true);if(k[1]=='فيديو')setVid(true);qEl.value=k[2];send()})}
 function renderList(){listEl.innerHTML='';const now=Date.now(),day=864e5;let lastG='';
  chats.forEach(c=>{const age=now-(c.id||0);const g=age<day?'اليوم':age<7*day?'آخر 7 أيام':'أقدم';if(g!=lastG){lastG=g;const h=document.createElement('div');h.className='gl';h.textContent=g;listEl.appendChild(h)}
  const d=document.createElement('div');d.className='ci'+(c===cur?' on':'');d.innerHTML=`<span>${esc(c.title)}</span><button aria-label="del">🗑</button>`;
@@ -177,16 +202,19 @@ $('#mb').onclick=()=>{side.classList.add('open');ov.classList.add('open')};ov.on
 const mn=$('#menu2');$('#plus').onclick=e=>{e.stopPropagation();mn.classList.toggle('open')};document.addEventListener('click',e=>{if(!mn.contains(e.target))mn.classList.remove('open')});
 $('#m-file').onclick=()=>{mn.classList.remove('open');$('#file').click()};
 $('#m-img').onclick=()=>{mn.classList.remove('open');setImg(!imgMode)};
-function setImg(v){imgMode=v;qEl.placeholder=v?'اوصف الصورة اللي عاوزها...':'اسأل أي شيء...';drawChips()}
-function drawChips(){const c=$('#chips');c.innerHTML='';if(imgMode){const d=document.createElement('div');d.className='chip';d.innerHTML='🎨 وضع إنشاء الصور <button type="button" aria-label="x">✕</button>';d.querySelector('button').onclick=()=>setImg(false);c.appendChild(d)}
+$('#m-vid').onclick=()=>{mn.classList.remove('open');setVid(!vidMode)};
+function setVid(v){vidMode=v;if(v)imgMode=false;qEl.placeholder=v?'اوصف الفيديو اللي عاوزه...':'اسأل أي شيء...';drawChips()}
+function setImg(v){imgMode=v;if(v)vidMode=false;qEl.placeholder=v?'اوصف الصورة اللي عاوزها...':'اسأل أي شيء...';drawChips()}
+function drawChips(){const c=$('#chips');c.innerHTML='';if(imgMode){const d=document.createElement('div');d.className='chip';d.innerHTML='🎨 صور <select aria-label="model"><option value="auto">تلقائي (أفضل متاح)</option>'+IMGP.map(x=>`<option value="${x.k}">${x.n}</option>`).join('')+'</select> <button type="button" aria-label="x">✕</button>';const sel=d.querySelector('select');sel.value=imgPick;sel.onchange=()=>{imgPick=sel.value};d.querySelector('button').onclick=()=>setImg(false);c.appendChild(d)}
+ if(vidMode){const d=document.createElement('div');d.className='chip';d.innerHTML='🎬 وضع إنشاء الفيديو <button type="button" aria-label="x">✕</button>';d.querySelector('button').onclick=()=>setVid(false);c.appendChild(d)}
  if(pending){const d=document.createElement('div');d.className='chip';d.innerHTML='📎 '+esc(pending.name)+' · '+esc(pending.note)+' <button type="button" aria-label="x">✕</button>';d.querySelector('button').onclick=()=>{pending=null;drawChips()};c.appendChild(d)}
  if(chipMsg){const d=document.createElement('div');d.className='chip';d.textContent=chipMsg;c.appendChild(d)}}
 let chipMsg='';const setChip=t=>{chipMsg=t||'';drawChips()};
 /* ---------- knowledge ---------- */
 const J=async(u,ms=4500,o)=>{const c=new AbortController();const id=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{signal:c.signal,...o});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(id)}};
-const SITES={'wikipedia':'ويكيبيديا','wikisource':'ويكي مصدر','wikibooks':'ويكي كتب','wikiversity':'ويكيفرسيتي','wikidata':'ويكي بيانات'};
+const SITES={'wikiquote':'ويكي اقتباس','wiktionary':'ويكاموس','wikivoyage':'ويكي سفر','wikinews':'ويكي أخبار','wikipedia':'ويكيبيديا','wikisource':'ويكي مصدر','wikibooks':'ويكي كتب','wikiversity':'ويكيفرسيتي','wikidata':'ويكي بيانات'};
 const label=h=>{const p=h.split('.');return (SITES[p[1]]||p[1])+' '+(p[0]=='ar'?'ع':p[0]=='en'?'En':p[0])};
-const TAG={wikipedia:'W',wikisource:'WS',wikibooks:'WB',wikiversity:'WV',wikidata:'WD'};
+const TAG={wikipedia:'W',wikisource:'WS',wikibooks:'WB',wikiversity:'WV',wikidata:'WD',wikiquote:'WQ',wiktionary:'WT',wikivoyage:'WY',wikinews:'WN'};
 async function wq(host,q,n,chars){
  const d=await J(`https://${host}/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=${n}&prop=extracts&exintro=1&explaintext=1&exchars=${chars}&exlimit=${n}&format=json&origin=*&redirects=1`,5000);
  const pg=Object.values((d.query&&d.query.pages)||{}).sort((a,b)=>a.index-b.index);
@@ -197,6 +225,20 @@ async function olibs(q){const d=await J(`https://openlibrary.org/search.json?q=$
  return (d.docs||[]).map(x=>({title:x.title,text:`كتاب: ${x.title}`+(x.author_name?' — '+x.author_name.slice(0,2).join(', '):'')+(x.first_publish_year?' ('+x.first_publish_year+')':'')+(x.subject?' | مواضيع: '+x.subject.slice(0,5).join(', '):''),url:'https://openlibrary.org'+x.key,site:'Open Library',tag:'OL',rank:6}))}
 async function epmc(q){const d=await J(`https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(q+' AND OPEN_ACCESS:y')}&format=json&pageSize=3&resultType=core&sort=RELEVANCE`,6000);
  return ((d.resultList&&d.resultList.result)||[]).filter(r=>r.abstractText&&r.abstractText.length>80).map(r=>({title:r.title.replace(/\.$/,''),text:r.abstractText.replace(/<[^>]+>/g,'').slice(0,1200),url:r.pmid?'https://pubmed.ncbi.nlm.nih.gov/'+r.pmid:'https://europepmc.org/article/'+r.source+'/'+r.id,site:'Europe PMC',tag:'PMC',rank:4}))}
+
+async function wnews(host,q){const d=await J(`https://${host}/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srsort=create_timestamp_desc&srlimit=4&format=json&origin=*`,5000);
+ return ((d.query&&d.query.search)||[]).filter(x=>Date.now()-new Date(x.timestamp)<120*864e5).map(x=>({title:x.title+' ('+x.timestamp.slice(0,10)+')',text:x.title+' — '+x.snippet.replace(/<[^>]+>/g,'').replace(/&quot;/g,'"').replace(/&#039;/g,"'")+' (نُشر '+x.timestamp.slice(0,10)+')',url:`https://${host}/wiki/${encodeURIComponent(x.title.replace(/ /g,'_'))}`,site:'ويكي أخبار',tag:'WN',rank:2,fresh:1}))}
+async function wfeed(lang){const out=[];const D=new Date();
+ for(let k=0;k<2;k++){const t=new Date(D-k*864e5);const u=`https://${lang}.wikipedia.org/api/rest_v1/feed/featured/${t.getUTCFullYear()}/${String(t.getUTCMonth()+1).padStart(2,'0')}/${String(t.getUTCDate()).padStart(2,'0')}`;
+  try{const d=await J(u,6000);(d.news||[]).forEach(n=>{const txt=n.story.replace(/<!--.*?-->/g,'').replace(/<[^>]+>/g,'').trim();const l=(n.links&&n.links[0])||{};out.push({title:txt.slice(0,60),text:'خبر حديث: '+txt,url:(l.content_urls&&l.content_urls.desktop&&l.content_urls.desktop.page)||`https://${lang}.wikipedia.org/`,site:'أخبار ويكيبيديا',tag:'NEWS',rank:1,fresh:1})});
+   if(out.length)break}catch(e){}}
+ return out}
+async function stackx(q){const d=await J(`https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&q=${encodeURIComponent(q)}&accepted=True&pagesize=3&site=stackoverflow&filter=withbody`,6000);
+ return (d.items||[]).map(x=>({title:x.title.replace(/&#39;/g,"'").replace(/&quot;/g,'"'),text:'سؤال برمجي: '+x.title+'\n'+x.body.replace(/<pre[\s\S]*?<\/pre>/g,' [كود] ').replace(/<[^>]+>/g,' ').replace(/&[a-z#0-9]+;/g,' ').slice(0,900),url:x.link,site:'Stack Overflow',tag:'SO',rank:5}))}
+async function crossr(q){const d=await J(`https://api.crossref.org/works?query=${encodeURIComponent(q)}&rows=3&select=title,DOI,author,issued,abstract,container-title`,6000);
+ return ((d.message&&d.message.items)||[]).filter(x=>x.title&&x.title[0]).map(x=>({title:x.title[0],text:'بحث أكاديمي: '+x.title[0]+(x.author?' — '+x.author.slice(0,3).map(a=>(a.given||'')+' '+(a.family||'')).join(', '):'')+(x['container-title']&&x['container-title'][0]?' | '+x['container-title'][0]:'')+(x.issued&&x.issued['date-parts']?' ('+x.issued['date-parts'][0][0]+')':'')+(x.abstract?'\n'+x.abstract.replace(/<[^>]+>/g,'').slice(0,700):''),url:'https://doi.org/'+x.DOI,site:'Crossref',tag:'CR',rank:7}))}
+async function iarch(q){const d=await J(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}+AND+mediatype:texts&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=year&rows=3&output=json`,6000);
+ return ((d.response&&d.response.docs)||[]).map(x=>({title:x.title,text:'كتاب في أرشيف الإنترنت (فهرس فقط): '+x.title+(x.creator?' — '+[].concat(x.creator).slice(0,2).join(', '):'')+(x.year?' ('+x.year+')':''),url:'https://archive.org/details/'+x.identifier,site:'Internet Archive',tag:'IA',rank:8}))}
 const STOP=new Set('اشرح شرح لي لى لنا عن ما هو هي هل ايه إيه ازاي إزاي كيف بمثال مثال بسيط ببساطة لخص لخّص اكتب اكتبلي قولي قول فسر وضح في من على الى إلى مع يا ان أن ارسم لي the a an of in on to for is are was were what who how why explain tell me about give please simple example with and or do does'.split(' '));
 const kw=q=>q.replace(/[؟?!.,،:;()"]/g,' ').split(/\s+/).filter(x=>x&&!STOP.has(x.toLowerCase())).slice(0,6).join(' ');
 async function retrieve(q0,onStatus){
@@ -209,7 +251,14 @@ async function retrieve(q0,onStatus){
  add('ويكيفرسيتي',wq(a+'.wikiversity.org',q,1,1000));
  add('ويكي بيانات',wdata(q,a));
  if(ar&&q0.length>20)add('Wikipedia En',wq('en.wikipedia.org',q,1,1200));
- if(/كتاب|رواية|مؤلف|كاتب|book|novel|author|isbn|read/i.test(q0))add('Open Library',olibs(q));
+ if(/كتاب|رواية|مؤلف|كاتب|book|novel|author|isbn|read/i.test(q0)){add('Open Library',olibs(q));add('Internet Archive',iarch(q))}
+ const NEWS=/اخبار|أخبار|خبر|اخر|آخر|حاليا|حالياً|دلوقتي|النهارده|اليوم|امبارح|الاسبوع|جديد|احدث|أحدث|latest|news|today|yesterday|recent|current|this week|2026|2025/i.test(q0);
+ if(NEWS){add('أخبار ويكيبيديا',wfeed(a));if(ar)add('Wikipedia News En',wfeed('en'));add('ويكي أخبار',wnews('en.wikinews.org',kw(q0).replace(/[\u0600-\u06FF]+/g,' ').trim()||'news'));if(a=='ar')add('ويكي أخبار ع',wnews('ar.wikinews.org',q))}
+ if(/اقتباس|مقولة|قال|قول مشهور|quote|quotes|said/i.test(q0))add('ويكي اقتباس',wq(a+'.wikiquote.org',q,2,800));
+ if(/معنى|يعني ايه|يعني إيه|مرادف|تعريف كلمة|meaning of|definition|synonym|etymology/i.test(q0))add('ويكاموس',wq(a+'.wiktionary.org',q,2,700));
+ if(/سفر|رحلة|سياحة|فندق|مكان سياحي|travel|trip|tourist|visit|itinerary/i.test(q0))add('ويكي سفر',wq(a+'.wikivoyage.org',q,2,1000));
+ if(/code|bug|error|javascript|python|java|html|css|sql|api|برمجة|كود|خطأ|دالة|function|react|android|linux|git/i.test(q0))add('Stack Overflow',stackx(kw(q0)));
+ if(/paper|research|journal|doi|citation|بحث علمي|ورقة بحثية|دراسة|study/i.test(q0))add('Crossref',crossr(kw(q0)));
  if(/مرض|علاج|دواء|أعراض|سرطان|سكر|ضغط|دراسة|بحث|disease|treatment|drug|symptom|cancer|diabet|clinical|study|protein|gene|virus|vaccine/i.test(q0))add('Europe PMC',epmc(kw(q0)));
  onStatus('🔎 بدوّر في '+names.slice(0,5).join('، ')+(names.length>5?' +'+(names.length-5):'')+'...');
  const rs=await Promise.allSettled(jobs);
@@ -217,15 +266,15 @@ async function retrieve(q0,onStatus){
  const nk=k=>k.length>4&&/[\u0600-\u06FF]/.test(k)?k.replace(/^ال/,'').slice(0,Math.max(3,k.length-2)):k;
  const score=x=>{const h=(x.title+' '+x.text).toLowerCase();return keys.reduce((n,k)=>n+(h.includes(nk(k))?1:0),0)+(x.title.toLowerCase().includes(nk(keys[0]||''))?2:0)};
  let all=rs.flatMap(r=>r.status=='fulfilled'?r.value:[]);
- all.forEach(x=>x.sc=score(x));all=all.filter(x=>!keys.length||x.sc>0);
+ all.forEach(x=>x.sc=x.fresh?3:score(x));all=all.filter(x=>x.fresh||!keys.length||x.sc>0);
  all.sort((x,y)=>y.sc-x.sc||x.rank-y.rank);
  const seen=new Set();all=all.filter(x=>{const k=x.site+x.title;if(seen.has(k))return false;seen.add(k);return true});
- let tot=0;const out=[];for(const x of all){if(out.length>=6||tot>6200)break;out.push(x);tot+=Math.min(x.text.length,1400)}
+ let tot=0;const out=[];for(const x of all){if(out.length>=8||tot>7200)break;out.push(x);tot+=Math.min(x.text.length,1400)}
  return out}
 const needsRetrieval=q=>q.length>12&&!/^(hi|hello|hey|مرحبا|اهلا|أهلا|ازيك|إزيك|شكرا|thanks?)\b/i.test(q.trim());
 async function kbPanel(){
  const M=$('#modal'),B=$('#mbx');M.classList.add('open');
- const rows=[['ويكيبيديا العربية','ar.wikipedia.org','articles'],['Wikipedia (English)','en.wikipedia.org','articles'],['ويكي مصدر (عربي)','ar.wikisource.org','articles'],['Wikisource (English)','en.wikisource.org','articles'],['ويكي كتب (عربي)','ar.wikibooks.org','articles'],['Wikibooks (English)','en.wikibooks.org','articles'],['ويكيفرسيتي (English)','en.wikiversity.org','articles'],['ويكي بيانات (عناصر)','www.wikidata.org','articles']];
+ const rows=[['ويكي أخبار (English)','en.wikinews.org','articles'],['ويكي اقتباس (عربي)','ar.wikiquote.org','articles'],['ويكاموس (عربي)','ar.wiktionary.org','articles'],['ويكي سفر (English)','en.wikivoyage.org','articles'],['ويكيبيديا العربية','ar.wikipedia.org','articles'],['Wikipedia (English)','en.wikipedia.org','articles'],['ويكي مصدر (عربي)','ar.wikisource.org','articles'],['Wikisource (English)','en.wikisource.org','articles'],['ويكي كتب (عربي)','ar.wikibooks.org','articles'],['Wikibooks (English)','en.wikibooks.org','articles'],['ويكيفرسيتي (English)','en.wikiversity.org','articles'],['ويكي بيانات (عناصر)','www.wikidata.org','articles']];
  B.innerHTML=`<h3>📚 مصادر المعرفة المتصلة</h3><p>Chat X مش بيخزّن الكتب جواه. بيدوّر مباشرة في المصادر المفتوحة دي وقت سؤالك ويعرضلك المصدر. الأرقام تحت اتقرأت لايف دلوقتي من كل موقع.</p><div id="kr"></div><div style="margin-top:12px;text-align:center"><button class="nb" style="margin:0 auto;justify-content:center" id="kx">إغلاق</button></div>`;
  $('#kx').onclick=()=>M.classList.remove('open');M.onclick=e=>{if(e.target===M)M.classList.remove('open')};
  const kr=$('#kr');const fmt=n=>Number(n).toLocaleString('en-US');
@@ -234,7 +283,7 @@ async function kbPanel(){
  rows.forEach(r=>J(`https://${r[1]}/w/api.php?action=query&meta=siteinfo&siprop=statistics&format=json&origin=*`,6000).then(d=>set(r[1],fmt(d.query.statistics[r[2]]))).catch(()=>set(r[1],'—')));
  J('https://openlibrary.org/search.json?q=language:ara&limit=1&fields=key',8000).then(d=>set('ol',fmt(d.numFound)+' عمل عربي (من فهرس عالمي أكبر)')).catch(()=>set('ol','—'));
  J('https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=OPEN_ACCESS:y&format=json&pageSize=1',8000).then(d=>set('pmc',fmt(d.hitCount))).catch(()=>set('pmc','—'))}
-$('#kb').onclick=()=>{closeSide();kbPanel()};$('#m-kb').onclick=()=>{mn.classList.remove('open');kbPanel()};
+
 /* ---------- models ---------- */
 const clean=s=>s.replace(/FreeAI|free-ai|apiaifree\.com|apiaifree|pollinations(\.ai)?/gi,'Chat X').replace(/\$\$([^$]+)\$\$/g,'\n```\n$1\n```\n').replace(/\$([^$\n]{1,60})\$/g,'$1');
 const EPS=[{url:'https://text.pollinations.ai/openai',model:'openai',max:14000},{url:'https://api.apiaifree.com/v1/chat/completions',model:'free-ai',max:24000}];
@@ -253,8 +302,19 @@ async function ask(sys,user,ms=9000){const c=new AbortController();const t=setTi
 /* ---------- images: generation ---------- */
 const HORDE='https://stablehorde.net/api/v2',HH={'apikey':'0000000000','Content-Type':'application/json','Client-Agent':'chatx:3:mofarag'};
 const NEG='blurry, low quality, lowres, deformed, bad anatomy, extra fingers, watermark, text, signature, cropped, jpeg artifacts';
-async function enhance(p){const base=await ask('You write prompts for a text-to-image model. Convert the user request (any language) into ONE detailed English prompt, 35-60 words: subject, setting, composition, lighting, style, camera/lens or medium, mood, quality words like "highly detailed, sharp focus". Keep the user intent exactly, add nothing contradictory. Output only the prompt, no quotes.',p,8000);
- const clean=base.replace(/^["'\s]+|["'\s]+$/g,'');return clean&&clean.length>12&&!/^(sorry|i can)/i.test(clean)?clean:p}
+async function mm(p){try{const d=await J('https://api.mymemory.translated.net/get?q='+encodeURIComponent(p.slice(0,450))+'&langpair=ar|en',6000);const t=d&&d.responseData&&d.responseData.translatedText;return t&&!/MYMEMORY|INVALID/i.test(t)?t:''}catch(e){return ''}}
+const badP=t=>!t||t.length<8||/^(sorry|i can|i'm sorry|as an ai)/i.test(t)||(isAr(t)&&t.length>3)||/[\u0600-\u06FF]{3,}/.test(t);
+async function enhance(p,kind){
+ const vid=kind=='video';
+ const sys=vid?'You are an expert prompt engineer for text-to-video models. Rewrite the given English description as ONE detailed English prompt, 30-55 words: keep every subject, color, number and action exactly; add camera movement, lighting, style and motion details. Never remove or replace what the user asked. Output only the prompt.':'You are an expert prompt engineer for text-to-image models. Rewrite the given English description as ONE detailed English prompt, 35-70 words: keep every subject, attribute, color, number, position and action exactly; add composition, lighting, style or medium, camera/lens, mood and quality words such as "highly detailed, sharp focus". Never remove or replace what the user asked. Output only the prompt.';
+ let base=p;
+ if(isAr(p)){base=await mm(p);if(!base){const t=await ask('Translate this Arabic (Egyptian or standard) text into plain accurate English. Keep every detail. Output only the translation.',p,12000);if(!badP(t))base=t}
+  if(!base)return ''}
+ const q2=base.replace(/^["'\s]+|["'\s]+$/g,'');
+ let t=await ask(sys,q2,12000);t=t.replace(/^["'\s]+|["'\s]+$/g,'').replace(/^prompt:\s*/i,'');
+ const keep=q2.toLowerCase().split(/\W+/).filter(w=>w.length>3&&!/^(with|that|this|from|into|there|their|small|near|next|along)$/.test(w));
+ const ok=!badP(t)&&keep.filter(w=>t.toLowerCase().includes(w.slice(0,Math.max(3,w.length-2)))).length>=Math.ceil(keep.length*0.6);
+ return ok?t:q2+(vid?', cinematic, smooth natural motion, highly detailed':', highly detailed, sharp focus, high quality')}
 async function hordeGen(prompt,onSt,signal){
  const models=['Deliberate','ICBINP - I Can\'t Believe It\'s Not Photography','AbsoluteReality','Dreamshaper','stable_diffusion'];
  let body={prompt:prompt+' ### '+NEG,params:{width:576,height:576,steps:28,cfg_scale:7,n:1,sampler_name:'k_dpmpp_2m',karras:true},nsfw:false,censor_nsfw:true,models,r2:true,slow_workers:true};
@@ -299,25 +359,26 @@ $('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
 /* ---------- send ---------- */
 function setBusy(b){busy=b;$('#go').innerHTML=b?ICON('stop'):ICON('send')}
 let lastQ='';
-async function redo(){if(busy||!cur)return;const ms=cur.msgs;let i=ms.length-1;while(i>=0&&ms[i].r!='u')i--;if(i<0)return;const um=ms[i];cur.msgs=ms.slice(0,i);open(cur);qEl.value=um.t;lastQ='';if(um.img)setImg(true);await send(true)}
+async function redo(){if(busy||!cur)return;const ms=cur.msgs;let i=ms.length-1;while(i>=0&&ms[i].r!='u')i--;if(i<0)return;const um=ms[i];cur.msgs=ms.slice(0,i);open(cur);qEl.value=um.t;lastQ='';if(um.img)setImg(true);if(um.vid)setVid(true);await send(true)}
 async function send(re){
  if(busy){ctl&&ctl.abort();return}
  const q=qEl.value.trim();if(!q&&!pending)return;qEl.value='';qEl.style.height='';
  if(!cur){cur={id:Date.now(),title:(q||pending.name).slice(0,40),msgs:[]};chats.unshift(cur);$('#title').textContent=cur.title}
  if(!cur.msgs.length)col.innerHTML='';
  const att=pending;pending=null;drawChips();
- const um={r:'u',t:q||'(ملف)',a:att&&att.name,th:att&&att.th,img:imgMode||undefined};cur.msgs.push(um);col.appendChild(userBubble(um));renderList();
+ const um={r:'u',t:q||'(ملف)',a:att&&att.name,th:att&&att.th,img:imgMode||undefined,vid:vidMode||undefined};cur.msgs.push(um);col.appendChild(userBubble(um));renderList();
  const bm={r:'b',t:''};cur.msgs.push(bm);const bd=botBubble(bm);col.appendChild(bd);
  const stat=bd.querySelector('.stat'),txt=bd.querySelector('.txt'),ext=bd.querySelector('.ext');
  const scroll=()=>{if(chatEl.scrollHeight-chatEl.scrollTop-chatEl.clientHeight<220)chatEl.scrollTop=chatEl.scrollHeight};chatEl.scrollTop=chatEl.scrollHeight;
  const say=t=>{stat.innerHTML=t?`<span class="dots"><span></span><span></span><span></span></span><span>${esc(t)}</span>`:''};
  setBusy(true);ctl=new AbortController();say('بفكر...');
  try{
-  if(imgMode){await makeImage(q,bm,bd,say,ext,txt)}
+  if(vidMode){await makeVideo(q,bm,bd,say,ext,txt)}
+  else if(imgMode){await makeImage(q,bm,bd,say,ext,txt)}
   else{
    const ret=(!att&&needsRetrieval(q))?Promise.race([retrieve(q,say),sleep(4800).then(()=>[])]).catch(()=>[]):Promise.resolve([]);
    const srcs=await ret;
-   let sys='You are Chat X, a smart assistant developed by Mohamed Farag (محمد فرج). Your name is always Chat X. Do not introduce yourself or greet unless asked; answer directly. Never mention any other name, model, company or provider, even if asked; if asked who made you, say you were developed by Mohamed Farag. Do not use LaTeX or $ signs: write formulas in plain text or inside a code block. Reply in the same language as the user (Egyptian Arabic if they write Arabic). Be accurate, clear and well organized; use markdown (lists, headings, code blocks). If sources are provided and relevant, rely on them and say when they do not cover the question; never invent facts, quotes or book contents. If unsure, say you are not sure.';
+   let sys='Today is '+new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'. You are Chat X, a smart assistant developed by Mohamed Farag (محمد فرج). Your name is always Chat X. Do not introduce yourself or greet unless asked; answer directly. Never mention any other name, model, company or provider, even if asked; if asked who made you, say you were developed by Mohamed Farag. Do not use LaTeX or $ signs: write formulas in plain text or inside a code block. Reply in the same language as the user (Egyptian Arabic if they write Arabic). Be accurate, clear and well organized; use markdown (lists, headings, code blocks). If sources are provided and relevant, rely on them (items marked as recent news are the freshest information you have; state their dates) and say when they do not cover the question; never invent facts, quotes or book contents. If unsure, say you are not sure.';
    if(srcs.length)sys+='\n\nSOURCES (open licensed):\n'+srcs.map((x,i)=>`[${i+1}] ${x.title} (${x.site})\n${x.text.slice(0,1400)}`).join('\n\n');
    if(att&&att.text)sys+=`\n\nATTACHED ${att.img?'IMAGE':'FILE'} "${att.name}"${att.img?' (you cannot see pixels; below is an automatic caption and OCR text of the image. Answer from them, say plainly that this is an automatic description, and do not invent details beyond it)':''}:\n`+att.text.slice(0,9000);
    else if(att)sys+=`\n\nThe user attached "${att.name}" but no content could be extracted from it. Tell the user that clearly and ask for a clearer image or a text description.`;
@@ -332,19 +393,87 @@ async function send(re){
  setBusy(false);ctl=null;scroll();
  if(cur.msgs.filter(m=>m.r=='u').length==1)cur.title=(q||'ملف').slice(0,40);
  $('#title').textContent=cur.title;renderList();save()}
+
+/* ---------- Gradio spaces (free, keyless, per-visitor quota) ---------- */
+const cool={};const isCool=k=>cool[k]&&Date.now()<cool[k];
+const hostOf=id=>'https://'+id.toLowerCase().replace(/[\/_.]/g,'-')+'.hf.space';
+const infoC={};
+async function grInfo(H,ep,signal){if(!infoC[H]){const r=await fetch(H+'/gradio_api/info',{signal});if(!r.ok)throw new Error('info '+r.status);infoC[H]=(await r.json()).named_endpoints}
+ const e=infoC[H]['/'+ep];if(!e)throw new Error('noep');return e.parameters}
+function findFile(o){if(!o||typeof o!='object')return null;if(typeof o.url=='string'&&/^https?:/.test(o.url)&&(o.meta||o.path||o.orig_name))return o.url;for(const k in o){const r=findFile(o[k]);if(r)return r}return null}
+async function grUpload(H,blob,signal){const fd=new FormData();fd.append('files',blob,'frame.jpg');const r=await fetch(H+'/gradio_api/upload',{method:'POST',body:fd,signal});if(!r.ok)throw new Error('upload '+r.status);const j=await r.json();return {path:j[0],meta:{_type:'gradio.FileData'}}}
+async function grCall(sp,prompt,ov,signal,maxMs,onSt){
+ const H=hostOf(sp.id);const ps=await grInfo(H,sp.ep,signal);let used=false;
+ const data=ps.map(p=>{const n=p.parameter_name;if(n in ov)return ov[n];const t=(p.python_type&&p.python_type.type)||'';
+  if(!used&&t=='str'&&/prompt/i.test(n)){used=true;return prompt}
+  if(p.parameter_has_default)return p.parameter_default;return t=='bool'?true:(t=='float'||t=='int')?0:''});
+ if(!used){const i=ps.findIndex(p=>/prompt|text/i.test(p.parameter_name));if(i>=0)data[i]=prompt}
+ const cr=await fetch(H+'/gradio_api/call/'+sp.ep,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({data}),signal});
+ if(!cr.ok)throw new Error('call '+cr.status);const {event_id}=await cr.json();
+ const ac=new AbortController();const to=setTimeout(()=>ac.abort(),maxMs);signal.addEventListener('abort',()=>ac.abort(),{once:true});
+ try{const sr=await fetch(H+'/gradio_api/call/'+sp.ep+'/'+event_id,{signal:ac.signal});const rd=sr.body.getReader(),dec=new TextDecoder();let buf='',ev='';
+  for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+   while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).replace(/\r$/,'');buf=buf.slice(i+1);
+    if(line.startsWith('event:'))ev=line.slice(6).trim();else if(line.startsWith('data:')){const d=line.slice(5).trim();
+     if(ev=='complete'){const j=JSON.parse(d);const u=findFile(j);if(!u)throw new Error('nofile');return u}
+     if(ev=='error'){if(/quota|runs limit|ZeroGPU/i.test(d)){cool[sp.id]=Date.now()+30*60e3;throw new Error('quota')}throw new Error('space error')}
+     if(ev=='estimation'||ev=='process_starts'||ev=='generating'){onSt&&onSt(ev)}}}}
+  throw new Error('closed')}finally{clearTimeout(to)}}
+async function toBlobUrl(u,signal,kind){const r=await fetch(u,{signal});if(!r.ok)throw new Error('dl '+r.status);const b=await r.blob();if(b.size<3000)throw new Error('tiny');return {url:URL.createObjectURL(b),blob:b}}
+const IMGP=[
+ {k:'flux',n:'Flux سريع',sp:{id:'black-forest-labs/FLUX.1-schnell',ep:'infer'},ov:{width:1024,height:1024,num_inference_steps:4,randomize_seed:true}},
+ {k:'sd35',n:'SD 3.5 Turbo',sp:{id:'stabilityai/stable-diffusion-3.5-large-turbo',ep:'infer'},ov:{width:1024,height:1024,num_inference_steps:4,guidance_scale:0,randomize_seed:true,negative_prompt:NEG}},
+ {k:'merged',n:'Flux Merged',sp:{id:'multimodalart/flux-1-merged',ep:'infer'},ov:{width:768,height:768,num_inference_steps:8,guidance_scale:3.5,randomize_seed:true}},
+ {k:'poll',n:'Sana سريع'},
+ {k:'horde',n:'Community HQ'}];
+let imgPick='auto',vidMode=false;
+async function runImg(P,p,sig,onSt,gen){
+ if(P.k=='poll'){const u=await flux(p,sig);if(!u)throw new Error('poll');return u}
+ if(P.k=='horde'){const h=await hordeGen(p,(pc,pos,wt)=>onSt(pos>0?`في الطابور: ${pos}${wt?' · حوالي '+wt+' ث':''}`:'بترسم الصورة...',pc),sig);return h.url}
+ if(isCool(P.sp.id))throw new Error('cool');
+ const u=await grCall(P.sp,p,P.ov,sig,90000,()=>onSt('بترسم الصورة...',60));return (await toBlobUrl(u,sig)).url}
 async function makeImage(q,bm,bd,say,ext,txt){
  const sig=ctl.signal;say('بحسّن وصف الصورة...');
- const p=await enhance(q);
+ const p=await enhance(q);if(!p){bm.t='مقدرتش أفهم وصف الصورة بدقة دلوقتي. جرّب تكتبه تاني بجملة أبسط.';say('');fillBot(bd,bm);return}
  const box=document.createElement('div');box.innerHTML=`<div class="gen"><div class="ph">بجهّز الصورة...</div><span class="tag" style="display:none"></span><div class="bar"><i></i></div></div>`;ext.appendChild(box);
  const gen=box.firstChild,ph=gen.querySelector('.ph'),tag=gen.querySelector('.tag'),bar=gen.querySelector('.bar i');
- const showImg=(url,t)=>{let im=gen.querySelector('img');if(!im){im=document.createElement('img');im.alt='';gen.insertBefore(im,gen.firstChild)}im.src=url;ph.style.display='none';tag.style.display='';tag.textContent=t};
- let hq=null,prev=null;
- const fast=flux(p,sig).then(u=>{if(u&&!hq){prev=u;showImg(u,'معاينة سريعة')}}).catch(()=>{});
- say('بولّد الصورة بجودة عالية... ممكن تاخد لحد دقيقتين');
- try{hq=await hordeGen(p,(pc,pos,wt)=>{bar.style.width=pc+'%';ph.textContent=pos>0?`في الطابور: ${pos}${wt?' · حوالي '+wt+' ث':''}`:'بترسم الصورة...'},sig);showImg(hq.url,'جودة عالية');bm.g={url:hq.url,tag:'جودة عالية'}}
- catch(e){await fast;if(sig.aborted)throw e;if(prev){bm.g={url:prev,tag:'معاينة سريعة'};say('')}else{gen.remove();bm.t='مقدرتش أولّد الصورة دلوقتي (الخدمات المجانية مشغولة). جرّب تاني بعد دقيقة.'}}
- bar.parentNode.remove();say('');bm.t=bm.g?'':bm.t;fillBot(bd,bm);bm.p=p;
+ const order=imgPick=='auto'?IMGP:[IMGP.find(x=>x.k==imgPick),...IMGP.filter(x=>x.k!=imgPick)].filter(Boolean);
+ const tried=[];let got=null;
+ for(const P of order){if(sig.aborted)throw new Error('abort');if(P.k=='horde'&&tried.length<2&&imgPick=='auto'&&false)continue;
+  say('بولّد الصورة... ('+P.n+')');ph.textContent='بجرّب '+P.n+'...';bar.style.width='20%';
+  try{const u=await runImg(P,p,sig,(t,pc)=>{ph.textContent=t;if(pc)bar.style.width=pc+'%'},gen);
+   let im=gen.querySelector('img');if(!im){im=document.createElement('img');im.alt='';gen.insertBefore(im,gen.firstChild)}im.src=u;ph.style.display='none';tag.style.display='';tag.textContent=P.n;got={url:u,tag:P.n};break}
+  catch(e){if(sig.aborted)throw e;tried.push(P.k+':'+(e.message||e))}}
+ bar.parentNode.remove();say('');
+ if(got){bm.g=got;bm.t=''}else{gen.remove();bm.t='مقدرتش أولّد الصورة دلوقتي (كل الخدمات المجانية مشغولة أو وصلت للحد اليومي). جرّب تاني بعد شوية.'}
+ fillBot(bd,bm);bm.p=p;bm.tried=tried;
  if(bm.g){const note=document.createElement('div');note.className='stat';note.style.marginTop='6px';note.textContent='الوصف المستخدم: '+p;bd.querySelector('.ext').appendChild(note)}}
+/* ---------- video ---------- */
+const VIDP=[{id:'Lightricks/ltx-video-distilled',ep:'text_to_video',n:'LTX'},{id:'DeepRat/LTX-Video-ZeroGPU-Optimized',ep:'text_to_video',n:'LTX 2'}];
+async function lastFrame(url){const v=document.createElement('video');v.muted=true;v.crossOrigin='anonymous';v.src=url;await new Promise((res,rej)=>{v.onloadedmetadata=res;v.onerror=rej;setTimeout(rej,8000)});
+ v.currentTime=Math.max(0,v.duration-0.08);await new Promise(res=>{v.onseeked=res;setTimeout(res,3000)});
+ const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);return await new Promise(r=>c.toBlob(r,'image/jpeg',.9))}
+async function genVideo(p,sig,startFrame,secs,onSt){let lastErr='';
+ for(const sp of VIDP){if(isCool(sp.id)){lastErr='quota';continue}
+  try{const H=hostOf(sp.id);const ov={mode:startFrame?'image-to-video':'text-to-video',duration_ui:secs||2,height_ui:512,width_ui:704,randomize_seed:true,improve_texture_flag:true};
+   if(startFrame)ov.input_image_filepath=await grUpload(H,startFrame,sig);
+   const u=await grCall(sp,p,ov,sig,170000,()=>onSt('بترسم الفيديو... ('+sp.n+')'));const b=await toBlobUrl(u,sig);return {url:b.url,blob:b.blob,model:sp.n}}
+  catch(e){if(sig.aborted)throw e;lastErr=e.message||String(e)}}
+ throw new Error(lastErr||'video-failed')}
+async function makeVideo(q,bm,bd,say,ext,txt){
+ const sig=ctl.signal;say('بحسّن وصف الفيديو...');
+ const p=await enhance(q,'video');if(!p){bm.t='مقدرتش أفهم وصف الفيديو بدقة دلوقتي. جرّب تكتبه تاني بجملة أبسط.';say('');fillBot(bd,bm);return}
+ const box=document.createElement('div');box.innerHTML=`<div class="gen vid"><div class="ph">بجهّز الفيديو...</div></div>`;ext.appendChild(box);const gen=box.firstChild,ph=gen.querySelector('.ph');
+ say('بولّد الفيديو... ممكن ياخد لحد دقيقتين');
+ try{const v=await genVideo(p,sig,null,3,t=>{ph.textContent=t});bm.g={url:v.url,tag:'فيديو '+v.model,video:true,clips:[v.url],p};bm.t=''}
+ catch(e){if(sig.aborted)throw e;gen.remove();bm.t='الفيديو المجاني له كوتة محدودة لكل شبكة وباين إنها خلصت دلوقتي (أو الخدمة مشغولة). جرّب بعد شوية أو من شبكة تانية. الصور مش متأثرة.'}
+ say('');fillBot(bd,bm);if(bm.g)wireVideo(bd,bm)}
+function wireVideo(bd,bm){const b=bd.querySelector('[data-act="extend"]');if(!b)return;
+ b.onclick=async()=>{if(busy)return;busy=true;b.disabled=true;const old=b.textContent;b.textContent='بزوّد ثواني...';
+  try{const g=bm.g;const lastUrl=g.clips[g.clips.length-1];const fr=await lastFrame(lastUrl);const c=new AbortController();
+   const v=await genVideo(g.p+', continuing the same scene smoothly',c.signal,fr,3,t=>{b.textContent=t});g.clips.push(v.url);fillBot(bd,bm);wireVideo(bd,bm);save()}
+  catch(e){b.textContent='الكوتة خلصت أو الخدمة مشغولة، جرّب بعدين';setTimeout(()=>{b.textContent=old;b.disabled=false},3000)}
+  busy=false}}
 $('#bar').onsubmit=e=>{e.preventDefault();send()};
 qEl.addEventListener('keydown',e=>{if(e.key=='Enter'&&!e.shiftKey&&innerWidth>800){e.preventDefault();send()}});
 qEl.addEventListener('input',()=>{qEl.style.height='auto';qEl.style.height=Math.min(140,qEl.scrollHeight)+'px'});
