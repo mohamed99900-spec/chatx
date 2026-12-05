@@ -273,6 +273,11 @@ async function iarch(q){const d=await J(`https://archive.org/advancedsearch.php?
  return ((d.response&&d.response.docs)||[]).map(x=>({title:x.title,text:'كتاب في أرشيف الإنترنت (فهرس فقط): '+x.title+(x.creator?' — '+[].concat(x.creator).slice(0,2).join(', '):'')+(x.year?' ('+x.year+')':''),url:'https://archive.org/details/'+x.identifier,site:'Internet Archive',tag:'IA',rank:8}))}
 const STOP=new Set('اشرح شرح لي لى لنا عن ما هو هي هل ايه إيه ازاي إزاي كيف بمثال مثال بسيط ببساطة لخص لخّص اكتب اكتبلي قولي قول فسر وضح في من على الى إلى مع يا ان أن ارسم لي the a an of in on to for is are was were what who how why explain tell me about give please simple example with and or do does'.split(' '));
 const kw=q=>q.replace(/[؟?!.,،:;()"]/g,' ').split(/\s+/).filter(x=>x&&!STOP.has(x.toLowerCase())).slice(0,6).join(' ');
+async function oalex(q){try{const d=await J('https://api.openalex.org/works?search='+encodeURIComponent(q.slice(0,200))+'&per-page=4&mailto=chatx@mofarag.dev',7000);
+ const inv=w=>{if(!w)return'';const a=[];for(const k in w)for(const i of w[k])a[i]=k;return a.filter(Boolean).join(' ')};
+ return (d.results||[]).filter(x=>x.title).map(x=>({title:x.title+(x.publication_year?' ('+x.publication_year+')':''),text:(x.title+'. '+(inv(x.abstract_inverted_index)||'')+(x.primary_location&&x.primary_location.source?' ['+x.primary_location.source.display_name+']':'')).slice(0,1500),url:(x.doi||x.id||''),site:'OpenAlex',tag:'OA',rank:4}))}catch(e){return[]}}
+async function govuk(q){try{const d=await J('https://www.gov.uk/api/search.json?q='+encodeURIComponent(q.slice(0,200))+'&count=3',6000);
+ return (d.results||[]).filter(x=>x.title).map(x=>({title:x.title,text:(x.title+'. '+(x.description||'')).slice(0,900),url:'https://www.gov.uk'+(x.link||''),site:'GOV.UK',tag:'GOV',rank:6}))}catch(e){return[]}}
 async function retrieve(q0,onStatus){
  const ar=isAr(q0),a=ar?'ar':'en';let q=kw(q0)||q0;
  const names=[];const jobs=[];
@@ -285,7 +290,7 @@ async function retrieve(q0,onStatus){
  add('DuckDuckGo',ddgi(q0));
 
  add('ويكيميديا',wmc(a,q,3));
- if(ar){names.push('بحث إنجليزي');jobs.push((async()=>{const en=await mm(q0);if(!en)return[];const r=await Promise.all([ddgi(en),wmc('en',en,2)]);return r[0].concat(r[1])})().catch(()=>[]))}
+ if(ar){names.push('بحث إنجليزي');jobs.push((async()=>{const en=await mm(q0);if(!en)return[];const r=await Promise.all([ddgi(en),wmc('en',en,2),oalex(en)]);return r[0].concat(r[1]).concat(r[2])})().catch(()=>[]))}
  if(ar&&q0.length>20)add('Wikipedia En',wq('en.wikipedia.org',q,1,1200));
  if(/كتاب|رواية|مؤلف|كاتب|book|novel|author|isbn|read/i.test(q0)){add('Open Library',olibs(q));add('Internet Archive',iarch(q))}
  const NEWS=/اخبار|أخبار|خبر|اخر|آخر|حاليا|حالياً|دلوقتي|النهارده|اليوم|امبارح|الاسبوع|جديد|احدث|أحدث|latest|news|today|yesterday|recent|current|this week|2026|2025/i.test(q0);
@@ -295,20 +300,22 @@ async function retrieve(q0,onStatus){
  if(/سفر|رحلة|سياحة|فندق|مكان سياحي|travel|trip|tourist|visit|itinerary/i.test(q0))add('ويكي سفر',wq(a+'.wikivoyage.org',q,2,1000));
  if(/code|bug|error|javascript|python|java|html|css|sql|api|برمجة|كود|خطأ|دالة|function|react|android|linux|git/i.test(q0))add('Stack Overflow',stackx(kw(q0)));
  if(/paper|research|journal|doi|citation|بحث علمي|ورقة بحثية|دراسة|study/i.test(q0))add('Crossref',crossr(kw(q0)));
+ add('OpenAlex',oalex(kw(q0)||q0));
+ if(/قانون|حكومة|وزارة|هيئة|سياسة|لائحة|تشريع|government|policy|law|regulation|ministry|official/i.test(q0))add('GOV.UK',govuk(kw(q0)||q0));
  if(/مرض|علاج|دواء|أعراض|سرطان|سكر|ضغط|دراسة|بحث|disease|treatment|drug|symptom|cancer|diabet|clinical|study|protein|gene|virus|vaccine/i.test(q0))add('Europe PMC',epmc(kw(q0)));
  onStatus('🔎 بدوّر في '+names.slice(0,5).join('، ')+(names.length>5?' +'+(names.length-5):'')+'...');
- const got=jobs.map(()=>null);jobs.forEach((j,i)=>j.then(v=>{got[i]=v},()=>{}));await Promise.race([Promise.allSettled(jobs),sleep(3500)]);const rs=got.map(v=>v?{status:'fulfilled',value:v}:{status:'rejected'});
+ const got=jobs.map(()=>null);jobs.forEach((j,i)=>j.then(v=>{got[i]=v},()=>{}));await Promise.race([Promise.allSettled(jobs),sleep(5200)]);const rs=got.map(v=>v?{status:'fulfilled',value:v}:{status:'rejected'});
  const keys=q.toLowerCase().split(/\s+/).filter(x=>x.length>=3&&!/^\d+$/.test(x));
  const nk=k=>k.length>4&&/[\u0600-\u06FF]/.test(k)?k.replace(/^ال/,'').slice(0,Math.max(3,k.length-2)):k;
  const NA=t=>t.toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');const score=x=>{const h=NA(x.title+' '+x.text);return keys.reduce((n,k)=>n+(h.includes(NA(nk(k)))?1:0),0)+(NA(x.title).includes(NA(nk(keys[0]||'')))?2:0)};
  let all=rs.flatMap(r=>r.status=='fulfilled'?r.value:[]);
- if(all.filter(x=>!x.fresh).length<4){const wr=await Promise.race([websearch(q0),sleep(4000).then(()=>[])]);if(wr&&wr.length)all=all.concat(wr)}
+ if(all.filter(x=>!x.fresh).length<6){const wr=await Promise.race([websearch(q0),sleep(5200).then(()=>[])]);if(wr&&wr.length)all=all.concat(wr)}
  all.forEach(x=>x.sc=x.fresh?3:score(x));all=all.filter(x=>x.fresh||!keys.length||x.sc>0);
  all.sort((x,y)=>y.sc-x.sc||x.rank-y.rank);
  const seen=new Set();all=all.filter(x=>{const k=x.site+x.title;if(seen.has(k))return false;seen.add(k);return true});
- const rich=await Promise.all(all.slice(0,4).map(x=>/wikipedia\.org\/wiki/.test(x.url||'')?wfull(x):x));
+ const rich=await Promise.all(all.slice(0,6).map(x=>/wikipedia\.org\/wiki/.test(x.url||'')?wfull(x):x));
  rich.forEach((r,i)=>{if(r!==all[i])all[i]=r});
- let tot=0;const out=[];for(const x of all){if(out.length>=10||tot>14000)break;out.push(x);tot+=Math.min(x.text.length,3200)}
+ let tot=0;const out=[];for(const x of all){if(out.length>=16||tot>24000)break;out.push(x);tot+=Math.min(x.text.length,4200)}
  return out}
 const factualQ=q=>/\b(who|what|when|where|why|how|which|is|are|was|were|does|did|can|capital|born|founded)\b/i.test(q)||/(^|\s)(من|مين|ما|ماذا|ايه|إيه|لماذا|ليه|كيف|ازاي|إزاي|امتى|إمتى|فين|أين|اين|كم|كام|هل|متى|عرف|تاريخ|من هو|من هي)(\s|$|\?)/.test(q);
 const needsRetrieval=q=>q.length>12&&!/^(hi|hello|hey|مرحبا|اهلا|أهلا|ازيك|إزيك|شكرا|thanks?)\b/i.test(q.trim());
@@ -428,8 +435,9 @@ async function send(re){
    const ret=(!att&&needsRetrieval(q))?retrieve(q,say).catch(()=>[]):Promise.resolve([]);
    const srcs=await ret;
    let sys='Today is '+new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'. You are Chat X, a smart assistant developed by Mohamed Farag (محمد فرج). Your name is always Chat X. Do not introduce yourself or greet unless asked; answer directly. Never mention any other name, model, company or provider, even if asked; if asked who made you, say you were developed by Mohamed Farag. Do not use LaTeX or $ signs: write formulas in plain text or inside a code block. Reply in the same language as the user (Egyptian Arabic if they write Arabic). Be accurate, clear and well organized; use markdown (lists, headings, code blocks). Answer in depth: explain the why, give concrete numbers, dates and examples when the sources provide them, compare options when the question allows it, and add one short useful detail the user did not ask for only if it directly helps. Prefer specific facts over generalities; never pad. If sources are provided and relevant, rely on them (items marked as recent news are the freshest information you have; state their dates) and say when they do not cover the question; never invent facts, quotes or book contents. If unsure, say you are not sure.';
-   if(srcs.length)sys+='\n\nSOURCES (open licensed):\n'+srcs.map((x,i)=>`[${i+1}] ${x.title} (${x.site})\n${x.text.slice(0,3000)}`).join('\n\n');
-   if(!srcs.length&&!att&&factualQ(q))sys+='\n\nNO SOURCES were found for this question. Do not guess: if you are not fully certain of the answer, say plainly in the user\'s language that you could not find reliable information about it, suggest how to narrow the question, and never invent names, numbers, dates, quotes or links.';
+   if(srcs.length)sys+='\n\nSOURCES (open licensed):\n'+srcs.map((x,i)=>`[${i+1}] ${x.title} (${x.site})\n${x.text.slice(0,2600)}`).join('\n\n');
+   sys+='\n\nFor numbers, prices, dates, statistics or anything about the recent past: use them only if a source states them explicitly. If the sources do not state the exact figure/date asked for, say plainly that you could not find a reliable up-to-date number instead of estimating or inventing.';
+ if(!srcs.length&&!att&&factualQ(q))sys+='\n\nNO SOURCES were found for this question. Do not guess: if you are not fully certain of the answer, say plainly in the user\'s language that you could not find reliable information about it, suggest how to narrow the question, and never invent names, numbers, dates, quotes or links.';
    if(att&&att.text)sys+=`\n\nATTACHED ${att.img?'IMAGE':'FILE'} "${att.name}"${att.img?' (you cannot see pixels; below is an automatic caption and OCR text of the image. Answer from them, say plainly that this is an automatic description, and do not invent details beyond it)':''}:\n`+att.text.slice(0,9000);
    else if(att)sys+=`\n\nThe user attached "${att.name}" but no content could be extracted from it. Tell the user that clearly and ask for a clearer image or a text description.`;
    const hist=cur.msgs.slice(0,-2).slice(-8).map(m=>({role:m.r=='u'?'user':'assistant',content:(m.t||'').slice(0,1500)}));
