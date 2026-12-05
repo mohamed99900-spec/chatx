@@ -235,6 +235,11 @@ async function wq(host,q,n,chars){
  const d=await J(`https://${host}/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=${n}&prop=extracts&exintro=1&explaintext=1&exchars=${chars}&exlimit=${n}&format=json&origin=*&redirects=1`,5000);
  const pg=Object.values((d.query&&d.query.pages)||{}).sort((a,b)=>a.index-b.index);
  return pg.filter(p=>p.extract&&p.extract.length>40).map(p=>({title:p.title,text:p.extract.trim(),url:`https://${host}/wiki/${encodeURIComponent(p.title.replace(/ /g,'_'))}`,site:label(host),tag:TAG[host.split('.')[1]]||'•',rank:p.index}))}
+async function websearch(q){try{const r=await fetch('https://r.jina.ai/https://freeserp.ai/api.php?index=web&q='+encodeURIComponent(q.slice(0,220)),{headers:{accept:'text/plain'}});
+ if(!r.ok)return[];const t=await r.text();const i=t.indexOf('{"ok"');if(i<0)return[];let j=null;
+ try{j=JSON.parse(t.slice(i))}catch(e){const k=t.lastIndexOf('}');if(k>i){try{j=JSON.parse(t.slice(i,k+1))}catch(e2){}}}
+ if(!j||!j.results)return[];
+ return j.results.slice(0,5).map(x=>({title:String(x.title||x.domain||'').slice(0,90),text:(String(x.snippet||'').replace(/\s+/g,' ')+' — '+x.url).slice(0,600),url:x.url,site:x.domain||'ويب',tag:'WEB',rank:2})).filter(x=>x.url)}catch(e){return[]}}
 async function ddgi(q){try{const d=await J('https://api.duckduckgo.com/?q='+encodeURIComponent(q.slice(0,300))+'&format=json&no_html=1&skip_disambig=1',5000);const out=[];
  if(d.AbstractText&&d.AbstractURL)out.push({title:(d.Heading||q).slice(0,80),text:d.AbstractText,url:d.AbstractURL,site:'DuckDuckGo',tag:'DDG',rank:1});
  (d.RelatedTopics||[]).forEach(t=>{if(t&&t.Text&&t.FirstURL)out.push({title:t.Text.split(' - ')[0].slice(0,80),text:t.Text,url:t.FirstURL,site:'DuckDuckGo',tag:'DDG',rank:2})});
@@ -278,8 +283,9 @@ async function retrieve(q0,onStatus){
  add('ويكيفرسيتي',wq(a+'.wikiversity.org',q,1,1000));
  add('ويكي بيانات',wdata(q,a));
  add('DuckDuckGo',ddgi(q0));
+ add('بحث ويب',websearch(q0));
  add('ويكيميديا',wmc(a,q,3));
- if(ar){names.push('بحث إنجليزي');jobs.push((async()=>{const en=await mm(q0);if(!en)return[];const r=await Promise.all([ddgi(en),wmc('en',en,2)]);return r[0].concat(r[1])})().catch(()=>[]))}
+ if(ar){names.push('بحث إنجليزي');jobs.push((async()=>{const en=await mm(q0);if(!en)return[];const r=await Promise.all([ddgi(en),wmc('en',en,2),websearch(en)]);return r[0].concat(r[1]).concat(r[2])})().catch(()=>[]))}
  if(ar&&q0.length>20)add('Wikipedia En',wq('en.wikipedia.org',q,1,1200));
  if(/كتاب|رواية|مؤلف|كاتب|book|novel|author|isbn|read/i.test(q0)){add('Open Library',olibs(q));add('Internet Archive',iarch(q))}
  const NEWS=/اخبار|أخبار|خبر|اخر|آخر|حاليا|حالياً|دلوقتي|النهارده|اليوم|امبارح|الاسبوع|جديد|احدث|أحدث|latest|news|today|yesterday|recent|current|this week|2026|2025/i.test(q0);
@@ -291,7 +297,7 @@ async function retrieve(q0,onStatus){
  if(/paper|research|journal|doi|citation|بحث علمي|ورقة بحثية|دراسة|study/i.test(q0))add('Crossref',crossr(kw(q0)));
  if(/مرض|علاج|دواء|أعراض|سرطان|سكر|ضغط|دراسة|بحث|disease|treatment|drug|symptom|cancer|diabet|clinical|study|protein|gene|virus|vaccine/i.test(q0))add('Europe PMC',epmc(kw(q0)));
  onStatus('🔎 بدوّر في '+names.slice(0,5).join('، ')+(names.length>5?' +'+(names.length-5):'')+'...');
- const got=jobs.map(()=>null);jobs.forEach((j,i)=>j.then(v=>{got[i]=v},()=>{}));await Promise.race([Promise.allSettled(jobs),sleep(4500)]);const rs=got.map(v=>v?{status:'fulfilled',value:v}:{status:'rejected'});
+ const got=jobs.map(()=>null);jobs.forEach((j,i)=>j.then(v=>{got[i]=v},()=>{}));await Promise.race([Promise.allSettled(jobs),sleep(7000)]);const rs=got.map(v=>v?{status:'fulfilled',value:v}:{status:'rejected'});
  const keys=q.toLowerCase().split(/\s+/).filter(x=>x.length>=3&&!/^\d+$/.test(x));
  const nk=k=>k.length>4&&/[\u0600-\u06FF]/.test(k)?k.replace(/^ال/,'').slice(0,Math.max(3,k.length-2)):k;
  const NA=t=>t.toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');const score=x=>{const h=NA(x.title+' '+x.text);return keys.reduce((n,k)=>n+(h.includes(NA(nk(k)))?1:0),0)+(NA(x.title).includes(NA(nk(keys[0]||'')))?2:0)};
