@@ -505,13 +505,16 @@ async function makeImage(q,bm,bd,say,ext,txt){
  const POLL=IMGP.find(x=>x.k=='poll'),HORDE_P=IMGP.find(x=>x.k=='horde');
  const tried=[];let got=null,prev=null;
  const show=(u,t)=>{let im=gen.querySelector('img');if(!im){im=document.createElement('img');im.alt='';gen.insertBefore(im,gen.firstChild)}im.src=u;ph.style.display='none';tag.style.display='';tag.textContent=t};
- const fast=(imgPick=='auto'||imgPick=='poll')?runImg(POLL,p,sig,()=>{}).then(u=>{prev={url:u,tag:POLL.n,poll:1};if(!got)show(u,POLL.n+' (معاينة)')}).catch(e=>{tried.push('poll:'+(e.message||e))}):Promise.resolve();
- if(imgPick!='poll'){for(let i=0;i<spaces.length;i+=2){if(sig.aborted)throw new Error('abort');
+ let prevAt=0,stopRace=0;
+ const fast=(imgPick=='auto'||imgPick=='poll')?runImg(POLL,p,sig,()=>{}).then(u=>{prev={url:u,tag:POLL.n,poll:1};prevAt=Date.now();if(!got)show(u,POLL.n+' (معاينة)')}).catch(e=>{tried.push('poll:'+(e.message||e))}):Promise.resolve();
+ if(imgPick!='poll'){const loop=(async()=>{for(let i=0;i<spaces.length;i+=2){if(sig.aborted||stopRace)break;
   const pair=spaces.slice(i,i+2);
   say('بولّد الصورة... ('+pair.map(x=>x.n).join(' + ')+')');if(!prev)ph.textContent='بجرّب '+pair.map(x=>x.n).join(' / ')+'...';bar.style.width='30%';
   const ps=pair.map(P=>runImg(P,p,sig,(t,pc)=>{if(!prev){ph.textContent=t}if(pc)bar.style.width=pc+'%'}).then(u=>({u,P})).catch(e=>{tried.push(P.k+':'+(e.message||e));return null}));
   try{const r=await Promise.any(ps.map(x=>x.then(v=>v?Promise.resolve(v):Promise.reject(0))));if(r){show(r.u,r.P.n);got={url:r.u,tag:r.P.n};break}}catch(e){}
-  if(sig.aborted)throw new Error('abort')}}
+  if(sig.aborted)throw new Error('abort')}})().catch(()=>{});
+  const capP=new Promise(res=>{const iv=setInterval(()=>{if(got||sig.aborted){clearInterval(iv);res()}else if(prev&&Date.now()-prevAt>=9000){clearInterval(iv);res()}},400)});
+  await Promise.race([loop,capP]);stopRace=1}
  await fast;
  if(!got&&prev){got=prev;show(prev.url,prev.tag)}
  if(got&&got.tag&&got.tag.indexOf('سريع')>=0)got.poll=1;
