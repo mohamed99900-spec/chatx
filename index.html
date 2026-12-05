@@ -305,13 +305,15 @@ async function retrieve(q0,onStatus){
  if(/قانون|حكومة|وزارة|هيئة|سياسة|لائحة|تشريع|government|policy|law|regulation|ministry|official/i.test(q0))add('GOV.UK',govuk(kw(q0)||q0));
  if(/مرض|علاج|دواء|أعراض|سرطان|سكر|ضغط|دراسة|بحث|disease|treatment|drug|symptom|cancer|diabet|clinical|study|protein|gene|virus|vaccine/i.test(q0))add('Europe PMC',epmc(kw(q0)));
  onStatus('🔎 بدوّر في '+names.slice(0,5).join('، ')+(names.length>5?' +'+(names.length-5):'')+'...');
- const got=jobs.map(()=>null);jobs.forEach((j,i)=>j.then(v=>{got[i]=v},()=>{}));await Promise.race([Promise.allSettled(jobs),sleep(5200)]);const rs=got.map(v=>v?{status:'fulfilled',value:v}:{status:'rejected'});
+ const got=jobs.map(()=>null);jobs.forEach((j,i)=>j.then(v=>{got[i]=v},()=>{}));await Promise.race([Promise.allSettled(jobs),sleep(7500)]);const rs=got.map(v=>v?{status:'fulfilled',value:v}:{status:'rejected'});
  const keys=q.toLowerCase().split(/\s+/).filter(x=>x.length>=3&&!/^\d+$/.test(x));
  const nk=k=>k.length>4&&/[\u0600-\u06FF]/.test(k)?k.replace(/^ال/,'').slice(0,Math.max(3,k.length-2)):k;
  const NA=t=>t.toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');const score=x=>{const h=NA(x.title+' '+x.text);return keys.reduce((n,k)=>n+(h.includes(NA(nk(k)))?1:0),0)+(NA(x.title).includes(NA(nk(keys[0]||'')))?2:0)};
  let all=rs.flatMap(r=>r.status=='fulfilled'?r.value:[]);
  if(all.filter(x=>!x.fresh).length<6){const wr=await Promise.race([websearch(q0),sleep(5200).then(()=>[])]);if(wr&&wr.length)all=all.concat(wr)}
- all.forEach(x=>x.sc=x.fresh?3:score(x));all=all.filter(x=>x.fresh||!keys.length||x.sc>0);
+ all.forEach(x=>x.sc=x.fresh?3:score(x));
+ const pos=all.filter(x=>x.fresh||!keys.length||x.sc>0);
+ all=pos.length>=10?pos:pos.concat(all.filter(x=>pos.indexOf(x)<0).slice(0,12-pos.length));
  all.sort((x,y)=>y.sc-x.sc||x.rank-y.rank);
  const seen=new Set();all=all.filter(x=>{const k=x.site+x.title;if(seen.has(k))return false;seen.add(k);return true});
  const rich=await Promise.all(all.slice(0,6).map(x=>/wikipedia\.org\/wiki/.test(x.url||'')?wfull(x):x));
