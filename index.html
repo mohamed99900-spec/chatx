@@ -497,7 +497,7 @@ async function runImg(P,p,sig,onSt,gen){
  if(isCool(P.sp.id))throw new Error('cool');
  const u=await grCall(P.sp,p,P.ov,sig,90000,()=>onSt('بترسم الصورة...',60));return (await toBlobUrl(u,sig)).url}
 async function makeImage(q,bm,bd,say,ext,txt){
- const sig=ctl.signal;say('بحسّن وصف الصورة...');
+ const sig=ctl.signal;const t0=Date.now();say('بحسّن وصف الصورة...');
  const p=await enhance(q);if(!p){bm.t='مقدرتش أفهم وصف الصورة بدقة دلوقتي. جرّب تكتبه تاني بجملة أبسط.';say('');fillBot(bd,bm);return}
  const box=document.createElement('div');box.innerHTML=`<div class="gen"><div class="ph">بجهّز الصورة...</div><span class="tag" style="display:none"></span><div class="bar"><i></i></div></div>`;ext.appendChild(box);
  const gen=box.firstChild,ph=gen.querySelector('.ph'),tag=gen.querySelector('.tag'),bar=gen.querySelector('.bar i');
@@ -519,7 +519,8 @@ async function makeImage(q,bm,bd,say,ext,txt){
  bar.parentNode.remove();say('');
  if(got){bm.g=got;bm.t=''}else{gen.remove();bm.t='مقدرتش أولّد الصورة دلوقتي (كل الخدمات المجانية مشغولة أو وصلت للحد اليومي). جرّب تاني بعد شوية.'}
  fillBot(bd,bm);bm.p=p;bm.tried=tried;
- if(bm.g){const note=document.createElement('div');note.className='stat';note.style.marginTop='6px';note.textContent='الوصف المستخدم: '+p;bd.querySelector('.ext').appendChild(note)}}
+ if(bm.g){const imEl=bd.querySelector('.gen img');const note=document.createElement('div');note.className='stat';note.style.marginTop='6px';
+  note.textContent='الدقة: '+(imEl?imEl.naturalWidth+'×'+imEl.naturalHeight:'—')+' · الموديل: '+(bm.g.tag||'—')+' · '+Math.round((Date.now()-t0)/1000)+' ث · الوصف: '+p;bd.querySelector('.ext').appendChild(note)}}
 /* ---------- video ---------- */
 const VIDP=[{id:'Lightricks/ltx-video-distilled',ep:'text_to_video',n:'LTX'},
  {id:'Efficient-Large-Model/sana-video2-5b-720p-demo',ep:'generate',n:'Sana Video',ov:{video_duration:'5 seconds'}},
