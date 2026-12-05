@@ -355,14 +355,14 @@ async function enhance(p,kind){
  const vid=kind=='video';
  const sys=vid?'You are an expert prompt engineer for text-to-video models. Rewrite the given English description as ONE detailed English prompt, 30-55 words: keep every subject, color, number and action exactly; add camera movement, lighting, style and motion details. Never remove or replace what the user asked. Output only the prompt.':'You are an expert prompt engineer for text-to-image models. Rewrite the given English description as ONE detailed English prompt, 35-70 words: keep every subject, attribute, color, number, position and action exactly; add composition, lighting, style or medium, camera/lens, mood and quality words such as "highly detailed, sharp focus". Never remove or replace what the user asked. Output only the prompt.';
  let base=p;
- if(isAr(p)){base=await mm(p);if(!base){const t=await ask('Translate this Arabic (Egyptian or standard) text into plain accurate English. Keep every detail. Output only the translation.',p,12000);if(!badP(t))base=t}
+ if(isAr(p)){base=await mm(p);if(!base){const t=await ask('Translate this Arabic (Egyptian or standard) text into plain accurate English. Translate every element word-for-word; never summarize, never drop any detail such as colors, reflections, positions, numbers or objects. Output only the translation.',p,12000);if(!badP(t))base=t}
   if(!base)return ''}
  const q2=base.replace(/^["'\s]+|["'\s]+$/g,'');
  const wc=q2.trim().split(/\s+/).length;
  if(wc>=22)return q2+(vid?', cinematic, smooth natural motion, highly detailed':', highly detailed, sharp focus, high quality');
  let t=await ask(sys,q2,12000);t=t.replace(/^["'\s]+|["'\s]+$/g,'').replace(/^prompt:\s*/i,'');
  const keep=q2.toLowerCase().split(/\W+/).filter(w=>w.length>3&&!/^(with|that|this|from|into|there|their|small|near|next|along)$/.test(w));
- const ok=!badP(t)&&keep.filter(w=>t.toLowerCase().includes(w.slice(0,Math.max(3,w.length-2)))).length>=Math.ceil(keep.length*0.8);
+ const ok=!badP(t)&&keep.filter(w=>t.toLowerCase().includes(w.slice(0,Math.max(4,w.length-1)))).length>=Math.ceil(keep.length*0.9);
  return ok?t:q2+(vid?', cinematic, smooth natural motion, highly detailed':', highly detailed, sharp focus, high quality')}
 async function hordeGen(prompt,onSt,signal){
  const models=['Deliberate','ICBINP - I Can\'t Believe It\'s Not Photography','AbsoluteReality','Dreamshaper','stable_diffusion'];
