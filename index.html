@@ -520,7 +520,9 @@ async function makeImage(q,bm,bd,say,ext,txt){
  if(got){bm.g=got;bm.t=''}else{gen.remove();bm.t='مقدرتش أولّد الصورة دلوقتي (كل الخدمات المجانية مشغولة أو وصلت للحد اليومي). جرّب تاني بعد شوية.'}
  fillBot(bd,bm);bm.p=p;bm.tried=tried;
  if(bm.g){const imEl=bd.querySelector('.gen img');const note=document.createElement('div');note.className='stat';note.style.marginTop='6px';
-  note.textContent='الدقة: '+(imEl?imEl.naturalWidth+'×'+imEl.naturalHeight:'—')+' · الموديل: '+(bm.g.tag||'—')+' · '+Math.round((Date.now()-t0)/1000)+' ث · الوصف: '+p;bd.querySelector('.ext').appendChild(note)}}
+  const build=()=>{const w=imEl?imEl.naturalWidth:0,h=imEl?imEl.naturalHeight:0;note.textContent='الدقة: '+(w?w+'×'+h:'—')+' · الموديل: '+(bm.g.tag||'—')+' · '+Math.round((Date.now()-t0)/1000)+' ث · الوصف: '+p};
+  build();if(imEl&&!imEl.naturalWidth){imEl.addEventListener('load',build);if(imEl.decode)imEl.decode().then(build).catch(()=>{})}
+  bd.querySelector('.ext').appendChild(note)}}
 /* ---------- video ---------- */
 const VIDP=[{id:'Lightricks/ltx-video-distilled',ep:'text_to_video',n:'LTX'},
  {id:'Efficient-Large-Model/sana-video2-5b-720p-demo',ep:'generate',n:'Sana Video',ov:{video_duration:'5 seconds'}},
