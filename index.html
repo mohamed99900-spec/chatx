@@ -267,17 +267,33 @@ async function wfeed(lang){const out=[];const D=new Date();
  return out}
 async function stackx(q){const d=await J(`https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&q=${encodeURIComponent(q)}&accepted=True&pagesize=3&site=stackoverflow&filter=withbody`,6000);
  return (d.items||[]).map(x=>({title:x.title.replace(/&#39;/g,"'").replace(/&quot;/g,'"'),text:'سؤال برمجي: '+x.title+'\n'+x.body.replace(/<pre[\s\S]*?<\/pre>/g,' [كود] ').replace(/<[^>]+>/g,' ').replace(/&[a-z#0-9]+;/g,' ').slice(0,900),url:x.link,site:'Stack Overflow',tag:'SO',rank:5}))}
-async function crossr(q){const d=await J(`https://api.crossref.org/works?query=${encodeURIComponent(q)}&rows=3&select=title,DOI,author,issued,abstract,container-title`,6000);
+async function crossr(q){const d=await J(`https://api.crossref.org/works?query=${encodeURIComponent(q)}&rows=5&select=title,DOI,author,issued,abstract,container-title`,6000);
  return ((d.message&&d.message.items)||[]).filter(x=>x.title&&x.title[0]).map(x=>({title:x.title[0],text:'بحث أكاديمي: '+x.title[0]+(x.author?' — '+x.author.slice(0,3).map(a=>(a.given||'')+' '+(a.family||'')).join(', '):'')+(x['container-title']&&x['container-title'][0]?' | '+x['container-title'][0]:'')+(x.issued&&x.issued['date-parts']?' ('+x.issued['date-parts'][0][0]+')':'')+(x.abstract?'\n'+x.abstract.replace(/<[^>]+>/g,'').slice(0,700):''),url:'https://doi.org/'+x.DOI,site:'Crossref',tag:'CR',rank:7}))}
 async function iarch(q){const d=await J(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}+AND+mediatype:texts&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=year&rows=3&output=json`,6000);
  return ((d.response&&d.response.docs)||[]).map(x=>({title:x.title,text:'كتاب في أرشيف الإنترنت (فهرس فقط): '+x.title+(x.creator?' — '+[].concat(x.creator).slice(0,2).join(', '):'')+(x.year?' ('+x.year+')':''),url:'https://archive.org/details/'+x.identifier,site:'Internet Archive',tag:'IA',rank:8}))}
 const STOP=new Set('اشرح شرح لي لى لنا عن ما هو هي هل ايه إيه ازاي إزاي كيف بمثال مثال بسيط ببساطة لخص لخّص اكتب اكتبلي قولي قول فسر وضح في من على الى إلى مع يا ان أن ارسم لي the a an of in on to for is are was were what who how why explain tell me about give please simple example with and or do does'.split(' '));
 const kw=q=>q.replace(/[؟?!.,،:;()"]/g,' ').split(/\s+/).filter(x=>x&&!STOP.has(x.toLowerCase())).slice(0,6).join(' ');
-async function oalex(q){try{const d=await J('https://api.openalex.org/works?search='+encodeURIComponent(q.slice(0,200))+'&per-page=4&mailto=chatx@mofarag.dev',7000);
+async function oalex(q){try{const d=await J('https://api.openalex.org/works?search='+encodeURIComponent(q.slice(0,200))+'&per-page=6&mailto=chatx@mofarag.dev',7000);
  const inv=w=>{if(!w)return'';const a=[];for(const k in w)for(const i of w[k])a[i]=k;return a.filter(Boolean).join(' ')};
  return (d.results||[]).filter(x=>x.title).map(x=>({title:x.title+(x.publication_year?' ('+x.publication_year+')':''),text:(x.title+'. '+(inv(x.abstract_inverted_index)||'')+(x.primary_location&&x.primary_location.source?' ['+x.primary_location.source.display_name+']':'')).slice(0,1500),url:(x.doi||x.id||''),site:'OpenAlex',tag:'OA',rank:4}))}catch(e){return[]}}
 async function govuk(q){try{const d=await J('https://www.gov.uk/api/search.json?q='+encodeURIComponent(q.slice(0,200))+'&count=3',6000);
  return (d.results||[]).filter(x=>x.title).map(x=>({title:x.title,text:(x.title+'. '+(x.description||'')).slice(0,900),url:'https://www.gov.uk'+(x.link||''),site:'GOV.UK',tag:'GOV',rank:6}))}catch(e){return[]}}
+async function pubmed(q){try{
+ const s=await J('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&retmax=5&sort=relevance&term='+encodeURIComponent(q.slice(0,200)),5000);
+ const ids=(s.esearchresult&&s.esearchresult.idlist)||[];if(!ids.length)return[];
+ const d=await J('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id='+ids.join(','),5000);
+ const res=d.result||{};
+ return ids.map(id=>res[id]).filter(x=>x&&x.title).map(x=>({title:x.title.replace(/<[^>]+>/g,''),text:(x.title+'. '+(x.fulljournalname||x.source||'')+' — '+(x.pubdate||'')+' (PMID '+x.uid+')').slice(0,700),url:'https://pubmed.ncbi.nlm.nih.gov/'+x.uid+'/',site:'PubMed',tag:'PM',rank:4}))}catch(e){return[]}}
+async function doaj(q){try{
+ const d=await J('https://doaj.org/api/search/articles/'+encodeURIComponent(q.slice(0,200))+'?pageSize=4',6000);
+ return (d.results||[]).map(r=>r.bibjson||{}).filter(b=>b.title).map(b=>({title:b.title,text:(b.title+'. '+String(b.abstract||'').replace(/<[^>]+>/g,'')).slice(0,1400),url:(b.link&&b.link[0]&&b.link[0].url)||'https://doaj.org/',site:'DOAJ',tag:'DOAJ',rank:4}))}catch(e){return[]}}
+async function wbank(q){try{
+ const c=/مصر|egypt/i.test(q)?'EGY':/السعودي|saudi/i.test(q)?'SAU':/امريكا|أمريكا|united states|usa/i.test(q)?'USA':/الامارات|الإمارات|emirates|uae/i.test(q)?'ARE':'';
+ if(!c)return[];
+ const ind=/ناتج|اقتصاد|gdp/i.test(q)?'NY.GDP.MKTP.CD':'SP.POP.TOTL';
+ const d=await J('https://api.worldbank.org/v2/country/'+c+'/indicator/'+ind+'?format=json&per_page=8&date=2019:2026',7000);
+ const rows=(d&&d[1])||[];
+ return rows.filter(r=>r&&r.value).slice(0,5).map(r=>({title:'World Bank — '+r.indicator.value+' — '+r.country.value+' '+r.date,text:r.indicator.value+': '+r.value+' ('+r.date+', '+r.country.value+') — مصدر رسمي: البنك الدولي',url:'https://data.worldbank.org/indicator/'+ind+'?locations='+c,site:'World Bank',tag:'WB',rank:4}))}catch(e){return[]}}
 async function retrieve(q0,onStatus){
  const ar=isAr(q0),a=ar?'ar':'en';let q=kw(q0)||q0;
  const names=[];const jobs=[];
@@ -287,9 +303,9 @@ async function retrieve(q0,onStatus){
  add('ويكي مصدر',wq(a+'.wikisource.org',q,2,1000));
  add('ويكيفرسيتي',wq(a+'.wikiversity.org',q,1,1000));
  add('ويكي بيانات',wdata(q,a));
- add('DuckDuckGo',ddgi(q0));
+ add('بحث ويب',websearch(q0));
 
- add('ويكيميديا',wmc(a,q,4));
+ add('ويكيميديا',wmc(a,q,5));
  if(!ar)add('Wikipedia ع',wq('ar.wikipedia.org',q,2,1500));
  if(ar){names.push('بحث إنجليزي');jobs.push((async()=>{const en=await mm(q0);if(!en)return[];const r=await Promise.all([ddgi(en),wmc('en',en,2),oalex(en)]);return r[0].concat(r[1]).concat(r[2])})().catch(()=>[]))}
  if(ar&&q0.length>20)add('Wikipedia En',wq('en.wikipedia.org',q,1,1200));
@@ -303,14 +319,15 @@ async function retrieve(q0,onStatus){
  if(/paper|research|journal|doi|citation|بحث علمي|ورقة بحثية|دراسة|study/i.test(q0))add('Crossref',crossr(kw(q0)));
  add('OpenAlex',oalex(kw(q0)||q0));
  if(/قانون|حكومة|وزارة|هيئة|سياسة|لائحة|تشريع|government|policy|law|regulation|ministry|official/i.test(q0))add('GOV.UK',govuk(kw(q0)||q0));
- if(/مرض|علاج|دواء|أعراض|سرطان|سكر|ضغط|دراسة|بحث|disease|treatment|drug|symptom|cancer|diabet|clinical|study|protein|gene|virus|vaccine/i.test(q0))add('Europe PMC',epmc(kw(q0)));
+ if(/مرض|علاج|دواء|أعراض|سرطان|سكر|ضغط|دراسة|بحث|disease|treatment|drug|symptom|cancer|diabet|clinical|study|protein|gene|virus|vaccine/i.test(q0)){add('PubMed',pubmed(kw(q0)));add('DOAJ',doaj(kw(q0)))}
+ if(/سكان|عدد|ناتج|اقتصاد|إحصاء|population|gdp|statistics/i.test(q0))add('World Bank',wbank(q0));
  onStatus('🔎 بدوّر في '+names.slice(0,5).join('، ')+(names.length>5?' +'+(names.length-5):'')+'...');
  const got=jobs.map(()=>null);jobs.forEach((j,i)=>j.then(v=>{got[i]=v},()=>{}));await Promise.race([Promise.allSettled(jobs),sleep(7500)]);const rs=got.map(v=>v?{status:'fulfilled',value:v}:{status:'rejected'});
  const keys=q.toLowerCase().split(/\s+/).filter(x=>x.length>=3&&!/^\d+$/.test(x));
  const nk=k=>k.length>4&&/[\u0600-\u06FF]/.test(k)?k.replace(/^ال/,'').slice(0,Math.max(3,k.length-2)):k;
  const NA=t=>t.toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');const score=x=>{const h=NA(x.title+' '+x.text);return keys.reduce((n,k)=>n+(h.includes(NA(nk(k)))?1:0),0)+(NA(x.title).includes(NA(nk(keys[0]||'')))?2:0)};
  let all=rs.flatMap(r=>r.status=='fulfilled'?r.value:[]);
- if(all.filter(x=>!x.fresh).length<6){const wr=await Promise.race([websearch(q0),sleep(5200).then(()=>[])]);if(wr&&wr.length)all=all.concat(wr)}
+ if(all.filter(x=>!x.fresh).length<8){const wr=await Promise.race([websearch(q0),sleep(5200).then(()=>[])]);if(wr&&wr.length)all=all.concat(wr)}
  all.forEach(x=>x.sc=x.fresh?3:score(x));
  const pos=all.filter(x=>x.fresh||!keys.length||x.sc>0);
  all=pos.length>=10?pos:pos.concat(all.filter(x=>pos.indexOf(x)<0).slice(0,12-pos.length));
