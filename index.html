@@ -506,10 +506,12 @@ async function makeImage(q,bm,bd,say,ext,txt){
  const tried=[];let got=null,prev=null;
  const show=(u,t)=>{let im=gen.querySelector('img');if(!im){im=document.createElement('img');im.alt='';gen.insertBefore(im,gen.firstChild)}im.src=u;ph.style.display='none';tag.style.display='';tag.textContent=t};
  const fast=(imgPick=='auto'||imgPick=='poll')?runImg(POLL,p,sig,()=>{}).then(u=>{prev={url:u,tag:POLL.n,poll:1};if(!got)show(u,POLL.n+' (معاينة)')}).catch(e=>{tried.push('poll:'+(e.message||e))}):Promise.resolve();
- if(imgPick!='poll'){for(const P of spaces){if(sig.aborted)throw new Error('abort');
-  say('بولّد الصورة... ('+P.n+')');if(!prev)ph.textContent='بجرّب '+P.n+'...';bar.style.width='30%';
-  try{const u=await runImg(P,p,sig,(t,pc)=>{if(!prev){ph.textContent=t}if(pc)bar.style.width=pc+'%'});show(u,P.n);got={url:u,tag:P.n};break}
-  catch(e){if(sig.aborted)throw e;tried.push(P.k+':'+(e.message||e))}}}
+ if(imgPick!='poll'){for(let i=0;i<spaces.length;i+=2){if(sig.aborted)throw new Error('abort');
+  const pair=spaces.slice(i,i+2);
+  say('بولّد الصورة... ('+pair.map(x=>x.n).join(' + ')+')');if(!prev)ph.textContent='بجرّب '+pair.map(x=>x.n).join(' / ')+'...';bar.style.width='30%';
+  const ps=pair.map(P=>runImg(P,p,sig,(t,pc)=>{if(!prev){ph.textContent=t}if(pc)bar.style.width=pc+'%'}).then(u=>({u,P})).catch(e=>{tried.push(P.k+':'+(e.message||e));return null}));
+  try{const r=await Promise.any(ps.map(x=>x.then(v=>v?Promise.resolve(v):Promise.reject(0))));if(r){show(r.u,r.P.n);got={url:r.u,tag:r.P.n};break}}catch(e){}
+  if(sig.aborted)throw new Error('abort')}}
  await fast;
  if(!got&&prev){got=prev;show(prev.url,prev.tag)}
  if(got&&got.tag&&got.tag.indexOf('سريع')>=0)got.poll=1;
