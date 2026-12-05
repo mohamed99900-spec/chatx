@@ -107,6 +107,22 @@ header{backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14p
 .gen .ph{background:linear-gradient(110deg,transparent 30%,rgba(241,185,43,.14) 50%,transparent 70%);background-size:200% 100%;animation:shine 1.6s linear infinite;width:100%;height:100%;display:grid;place-items:center}
 .m.b .bb pre{border:1px solid var(--ln);border-radius:12px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+/* ---------- v4c polish ---------- */
+header{position:sticky;top:0;z-index:12;backdrop-filter:blur(14px) saturate(1.3);background:color-mix(in srgb,var(--bg) 72%,transparent);border-bottom:1px solid color-mix(in srgb,var(--ln) 60%,transparent)}
+.ib{transition:transform .15s,background .2s}.ib:hover{transform:translateY(-1px)}
+.u{background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 14%,var(--user)),var(--user));border:1px solid color-mix(in srgb,var(--ac) 22%,transparent);box-shadow:0 6px 20px -12px rgba(0,0,0,.6)}
+[data-theme=light] .u{background:linear-gradient(135deg,#fff7e2,var(--user))}
+.srcs a{transition:transform .15s,border-color .2s,background .2s}
+.srcs a:hover{transform:translateY(-2px);border-color:var(--ac);background:var(--sf2)}
+.chip{backdrop-filter:blur(8px);box-shadow:0 4px 14px -10px #000}
+#dock{position:relative}
+.acts button{transition:background .2s,color .2s}.acts button:hover{color:var(--ac)}
+#side{backdrop-filter:blur(10px)}
+.nb{transition:border-color .2s,transform .15s}.nb:hover{transform:translateY(-1px)}
+.bb h1,.bb h2,.bb h3{letter-spacing:.2px}
+.bb blockquote{margin:.5em 0;padding:6px 14px;border-inline-start:3px solid var(--ac);color:var(--mu);background:var(--sf);border-radius:0 10px 10px 0}
+.bb table{border-collapse:collapse;margin:.6em 0;font-size:14px}.bb th,.bb td{border:1px solid var(--ln);padding:6px 10px}.bb th{background:var(--sf)}
+.b>img.av{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--ac) 55%,transparent),0 4px 12px -6px rgba(241,185,43,.6)}
 </style></head><body>
 <div id="ov"></div>
 <aside id="side">
@@ -175,7 +191,7 @@ col.addEventListener('click',e=>{const c=e.target;if(c.classList.contains('cp'))
 /* ---------- rendering ---------- */
 const AV='<img class="av" src="icon-192.png" alt="">';
 function userBubble(m){const d=document.createElement('div');d.className='m u';d.innerHTML=(m.th?`<img class="th" src="${m.th}" alt="">`:'')+(m.a&&!m.th?'<div style="opacity:.7;font-size:13px">📎 '+esc(m.a)+'</div>':'')+esc(m.t||'');return d}
-function srcHtml(s){if(!s||!s.length)return'';return '<div class="srcs"><i>المصادر</i>'+s.map(x=>`<a target="_blank" rel="noopener" href="${esc(x.url)}"><b>${esc(x.tag||'•')}</b><span>${esc(x.title)}</span></a>`).join('')+'</div>'}
+function srcHtml(s){return ''}
 function genHtml(m){const g=m.g;if(!g)return'';
  if(g.video){const cl=g.clips||[g.url];return `<div class="gen vid"><video id="vp" controls playsinline muted autoplay src="${esc(cl[0])}" data-i="0"></video><span class="tag">${esc(g.tag||'')} · ${cl.length} مقطع</span></div><div class="gl2">${cl.map((u,i)=>`<a href="${esc(u)}" download="chatx-video-${i+1}.mp4">⬇ مقطع ${i+1}</a>`).join('')}<button data-act="extend" type="button">➕ زوّد ثواني</button><button data-act="redo" type="button">↻ إعادة</button></div>`}
  return `<div class="gen"><img alt="" src="${esc(g.url)}"><span class="tag">${esc(g.tag||'')}</span></div><div class="gl2"><a href="${esc(g.url)}" target="_blank" rel="noopener" download="chatx-image.png">⬇ تحميل</a><button data-act="redo" type="button">↻ إعادة</button></div>`}
@@ -220,6 +236,12 @@ async function wq(host,q,n,chars){
  const pg=Object.values((d.query&&d.query.pages)||{}).sort((a,b)=>a.index-b.index);
  return pg.filter(p=>p.extract&&p.extract.length>40).map(p=>({title:p.title,text:p.extract.trim(),url:`https://${host}/wiki/${encodeURIComponent(p.title.replace(/ /g,'_'))}`,site:label(host),tag:TAG[host.split('.')[1]]||'•',rank:p.index}))}
 async function wdata(q,lang){const d=await J(`https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(q)}&language=${lang}&uselang=${lang}&limit=2&format=json&origin=*`,4000);
+async function ddgi(q){try{const d=await J('https://api.duckduckgo.com/?q='+encodeURIComponent(q.slice(0,300))+'&format=json&no_html=1&skip_disambig=1',5000);const out=[];
+ if(d.AbstractText&&d.AbstractURL)out.push({title:(d.Heading||q).slice(0,80),text:d.AbstractText,url:d.AbstractURL,site:'DuckDuckGo',tag:'DDG',rank:1});
+ (d.RelatedTopics||[]).forEach(t=>{if(t&&t.Text&&t.FirstURL)out.push({title:t.Text.split(' - ')[0].slice(0,80),text:t.Text,url:t.FirstURL,site:'DuckDuckGo',tag:'DDG',rank:2})});
+ return out.slice(0,3)}catch(e){return[]}}
+async function wmc(lang,q,n){try{const d=await J('https://api.wikimedia.org/core/v1/wikipedia/'+lang+'/search/page?q='+encodeURIComponent(q.slice(0,200))+'&limit='+n,5000);
+ return (d.pages||[]).map(p=>({title:p.title,text:String(p.excerpt||'').replace(/<[^>]+>/g,''),url:'https://'+lang+'.wikipedia.org/wiki/'+encodeURIComponent(p.key||p.title),site:lang=='ar'?'ويكيميديا ع':'Wikimedia EN',tag:'WM',rank:3}))}catch(e){return[]}}
  return (d.search||[]).filter(x=>x.description).map(x=>({title:x.label,text:`${x.label}: ${x.description}`,url:x.concepturi||('https://www.wikidata.org/wiki/'+x.id),site:'ويكي بيانات',tag:'WD',rank:5}))}
 async function olibs(q){const d=await J(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=4&fields=title,author_name,first_publish_year,key,subject`,5000);
  return (d.docs||[]).map(x=>({title:x.title,text:`كتاب: ${x.title}`+(x.author_name?' — '+x.author_name.slice(0,2).join(', '):'')+(x.first_publish_year?' ('+x.first_publish_year+')':'')+(x.subject?' | مواضيع: '+x.subject.slice(0,5).join(', '):''),url:'https://openlibrary.org'+x.key,site:'Open Library',tag:'OL',rank:6}))}
@@ -250,6 +272,9 @@ async function retrieve(q0,onStatus){
  add('ويكي مصدر',wq(a+'.wikisource.org',q,2,1000));
  add('ويكيفرسيتي',wq(a+'.wikiversity.org',q,1,1000));
  add('ويكي بيانات',wdata(q,a));
+ add('DuckDuckGo',ddgi(q0));
+ add('ويكيميديا',wmc(a,q,3));
+ if(ar){names.push('بحث إنجليزي');jobs.push((async()=>{const en=await mm(q0);if(!en)return[];const r=await Promise.all([ddgi(en),wmc('en',en,2)]);return r[0].concat(r[1])})().catch(()=>[]))}
  if(ar&&q0.length>20)add('Wikipedia En',wq('en.wikipedia.org',q,1,1200));
  if(/كتاب|رواية|مؤلف|كاتب|book|novel|author|isbn|read/i.test(q0)){add('Open Library',olibs(q));add('Internet Archive',iarch(q))}
  const NEWS=/اخبار|أخبار|خبر|اخر|آخر|حاليا|حالياً|دلوقتي|النهارده|اليوم|امبارح|الاسبوع|جديد|احدث|أحدث|latest|news|today|yesterday|recent|current|this week|2026|2025/i.test(q0);
@@ -261,16 +286,17 @@ async function retrieve(q0,onStatus){
  if(/paper|research|journal|doi|citation|بحث علمي|ورقة بحثية|دراسة|study/i.test(q0))add('Crossref',crossr(kw(q0)));
  if(/مرض|علاج|دواء|أعراض|سرطان|سكر|ضغط|دراسة|بحث|disease|treatment|drug|symptom|cancer|diabet|clinical|study|protein|gene|virus|vaccine/i.test(q0))add('Europe PMC',epmc(kw(q0)));
  onStatus('🔎 بدوّر في '+names.slice(0,5).join('، ')+(names.length>5?' +'+(names.length-5):'')+'...');
- const rs=await Promise.allSettled(jobs);
+ const got=jobs.map(()=>null);jobs.forEach((j,i)=>j.then(v=>{got[i]=v},()=>{}));await Promise.race([Promise.allSettled(jobs),sleep(4500)]);const rs=got.map(v=>v?{status:'fulfilled',value:v}:{status:'rejected'});
  const keys=q.toLowerCase().split(/\s+/).filter(x=>x.length>=3&&!/^\d+$/.test(x));
  const nk=k=>k.length>4&&/[\u0600-\u06FF]/.test(k)?k.replace(/^ال/,'').slice(0,Math.max(3,k.length-2)):k;
- const score=x=>{const h=(x.title+' '+x.text).toLowerCase();return keys.reduce((n,k)=>n+(h.includes(nk(k))?1:0),0)+(x.title.toLowerCase().includes(nk(keys[0]||''))?2:0)};
+ const NA=t=>t.toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');const score=x=>{const h=NA(x.title+' '+x.text);return keys.reduce((n,k)=>n+(h.includes(NA(nk(k)))?1:0),0)+(NA(x.title).includes(NA(nk(keys[0]||'')))?2:0)};
  let all=rs.flatMap(r=>r.status=='fulfilled'?r.value:[]);
  all.forEach(x=>x.sc=x.fresh?3:score(x));all=all.filter(x=>x.fresh||!keys.length||x.sc>0);
  all.sort((x,y)=>y.sc-x.sc||x.rank-y.rank);
  const seen=new Set();all=all.filter(x=>{const k=x.site+x.title;if(seen.has(k))return false;seen.add(k);return true});
  let tot=0;const out=[];for(const x of all){if(out.length>=8||tot>7200)break;out.push(x);tot+=Math.min(x.text.length,1400)}
  return out}
+const factualQ=q=>/\b(who|what|when|where|why|how|which|is|are|was|were|does|did|can|capital|born|founded)\b/i.test(q)||/(^|\s)(من|مين|ما|ماذا|ايه|إيه|لماذا|ليه|كيف|ازاي|إزاي|امتى|إمتى|فين|أين|اين|كم|كام|هل|متى|عرف|تاريخ|من هو|من هي)(\s|$|\?)/.test(q);
 const needsRetrieval=q=>q.length>12&&!/^(hi|hello|hey|مرحبا|اهلا|أهلا|ازيك|إزيك|شكرا|thanks?)\b/i.test(q.trim());
 async function kbPanel(){
  const M=$('#modal'),B=$('#mbx');M.classList.add('open');
@@ -287,17 +313,24 @@ async function kbPanel(){
 /* ---------- models ---------- */
 const clean=s=>s.replace(/FreeAI|free-ai|apiaifree\.com|apiaifree|pollinations(\.ai)?/gi,'Chat X').replace(/\$\$([^$]+)\$\$/g,'\n```\n$1\n```\n').replace(/\$([^$\n]{1,60})\$/g,'$1');
 const EPS=[{url:'https://text.pollinations.ai/openai',model:'openai',max:14000},{url:'https://api.apiaifree.com/v1/chat/completions',model:'free-ai',max:24000}];
-async function* stream(msgs,signal){let lastErr;
- for(const ep of EPS){let total=msgs.reduce((n,m)=>n+m.content.length,0);let use=msgs;
-  if(total>ep.max){use=[msgs[0],...msgs.slice(-3)];use=use.map(m=>({...m,content:m.content.slice(0,Math.floor(ep.max/Math.max(2,use.length)))}))}
-  try{const r=await fetch(ep.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:ep.model,stream:true,messages:use}),signal});
-   if(!r.ok||!r.body){lastErr=r.status;continue}
-   const rd=r.body.getReader(),dec=new TextDecoder();let buf='',got=false;
-   for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
-    while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith('data:'))continue;const d=line.slice(5).trim();if(d=='[DONE]')return;
-     try{const j=JSON.parse(d);const t=j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content;if(t){got=true;yield t}}catch(e){}}}
-   if(got)return;lastErr='empty'}catch(e){if(signal.aborted)throw e;lastErr=e}}
- throw new Error('all-failed '+lastErr)}
+async function* one(ep,msgs,signal){
+ let total=msgs.reduce((n,m)=>n+m.content.length,0);let use=msgs;
+ if(total>ep.max){use=[msgs[0],...msgs.slice(-3)];use=use.map(m=>({...m,content:m.content.slice(0,Math.floor(ep.max/Math.max(2,use.length)))}))}
+ const r=await fetch(ep.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:ep.model,stream:true,messages:use}),signal});
+ if(!r.ok||!r.body)throw new Error('http '+r.status);
+ const rd=r.body.getReader(),dec=new TextDecoder();let buf='',got=false;
+ for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+  while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith('data:'))continue;const d=line.slice(5).trim();if(d=='[DONE]'){if(!got)throw new Error('empty');return}
+   try{const j=JSON.parse(d);const t=j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content;if(t){got=true;yield t}}catch(e){}}}
+ if(!got)throw new Error('empty')}
+async function* stream(msgs,signal){
+ const runs=EPS.map(ep=>{const c=new AbortController();signal.addEventListener('abort',()=>c.abort(),{once:true});const g=one(ep,msgs,c.signal);return {c,g,p:g.next().then(r=>({r}),e=>({e}))}});
+ const pend=new Set(runs);let win=null,first;
+ while(pend.size&&!win){const res=await Promise.race([...pend].map(r=>r.p.then(x=>({r,x}))));pend.delete(res.r);if(res.x.r&&!res.x.r.done){win=res.r;first=res.x.r.value}}
+ if(signal.aborted)throw new Error('abort');
+ if(!win)throw new Error('all-failed');
+ runs.forEach(r=>{if(r!==win)r.c.abort()});
+ yield first;for await(const t of win.g)yield t}
 async function ask(sys,user,ms=9000){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);let o='';try{for await(const x of stream([{role:'system',content:sys},{role:'user',content:user}],c.signal))o+=x}catch(e){}clearTimeout(t);return o.trim()}
 /* ---------- images: generation ---------- */
 const HORDE='https://stablehorde.net/api/v2',HH={'apikey':'0000000000','Content-Type':'application/json','Client-Agent':'chatx:3:mofarag'};
@@ -311,9 +344,11 @@ async function enhance(p,kind){
  if(isAr(p)){base=await mm(p);if(!base){const t=await ask('Translate this Arabic (Egyptian or standard) text into plain accurate English. Keep every detail. Output only the translation.',p,12000);if(!badP(t))base=t}
   if(!base)return ''}
  const q2=base.replace(/^["'\s]+|["'\s]+$/g,'');
+ const wc=q2.trim().split(/\s+/).length;
+ if(wc>=22)return q2+(vid?', cinematic, smooth natural motion, highly detailed':', highly detailed, sharp focus, high quality');
  let t=await ask(sys,q2,12000);t=t.replace(/^["'\s]+|["'\s]+$/g,'').replace(/^prompt:\s*/i,'');
  const keep=q2.toLowerCase().split(/\W+/).filter(w=>w.length>3&&!/^(with|that|this|from|into|there|their|small|near|next|along)$/.test(w));
- const ok=!badP(t)&&keep.filter(w=>t.toLowerCase().includes(w.slice(0,Math.max(3,w.length-2)))).length>=Math.ceil(keep.length*0.6);
+ const ok=!badP(t)&&keep.filter(w=>t.toLowerCase().includes(w.slice(0,Math.max(3,w.length-2)))).length>=Math.ceil(keep.length*0.8);
  return ok?t:q2+(vid?', cinematic, smooth natural motion, highly detailed':', highly detailed, sharp focus, high quality')}
 async function hordeGen(prompt,onSt,signal){
  const models=['Deliberate','ICBINP - I Can\'t Believe It\'s Not Photography','AbsoluteReality','Dreamshaper','stable_diffusion'];
@@ -376,10 +411,11 @@ async function send(re){
   if(vidMode){await makeVideo(q,bm,bd,say,ext,txt)}
   else if(imgMode){await makeImage(q,bm,bd,say,ext,txt)}
   else{
-   const ret=(!att&&needsRetrieval(q))?Promise.race([retrieve(q,say),sleep(4800).then(()=>[])]).catch(()=>[]):Promise.resolve([]);
+   const ret=(!att&&needsRetrieval(q))?retrieve(q,say).catch(()=>[]):Promise.resolve([]);
    const srcs=await ret;
    let sys='Today is '+new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'. You are Chat X, a smart assistant developed by Mohamed Farag (محمد فرج). Your name is always Chat X. Do not introduce yourself or greet unless asked; answer directly. Never mention any other name, model, company or provider, even if asked; if asked who made you, say you were developed by Mohamed Farag. Do not use LaTeX or $ signs: write formulas in plain text or inside a code block. Reply in the same language as the user (Egyptian Arabic if they write Arabic). Be accurate, clear and well organized; use markdown (lists, headings, code blocks). If sources are provided and relevant, rely on them (items marked as recent news are the freshest information you have; state their dates) and say when they do not cover the question; never invent facts, quotes or book contents. If unsure, say you are not sure.';
    if(srcs.length)sys+='\n\nSOURCES (open licensed):\n'+srcs.map((x,i)=>`[${i+1}] ${x.title} (${x.site})\n${x.text.slice(0,1400)}`).join('\n\n');
+   if(!srcs.length&&!att&&factualQ(q))sys+='\n\nNO SOURCES were found for this question. Do not guess: if you are not fully certain of the answer, say plainly in the user\'s language that you could not find reliable information about it, suggest how to narrow the question, and never invent names, numbers, dates, quotes or links.';
    if(att&&att.text)sys+=`\n\nATTACHED ${att.img?'IMAGE':'FILE'} "${att.name}"${att.img?' (you cannot see pixels; below is an automatic caption and OCR text of the image. Answer from them, say plainly that this is an automatic description, and do not invent details beyond it)':''}:\n`+att.text.slice(0,9000);
    else if(att)sys+=`\n\nThe user attached "${att.name}" but no content could be extracted from it. Tell the user that clearly and ask for a clearer image or a text description.`;
    const hist=cur.msgs.slice(0,-2).slice(-8).map(m=>({role:m.r=='u'?'user':'assistant',content:(m.t||'').slice(0,1500)}));
@@ -403,15 +439,15 @@ async function grInfo(H,ep,signal){if(!infoC[H]){const r=await fetch(H+'/gradio_
 function findFile(o){if(!o||typeof o!='object')return null;if(typeof o.url=='string'&&/^https?:/.test(o.url)&&(o.meta||o.path||o.orig_name))return o.url;for(const k in o){const r=findFile(o[k]);if(r)return r}return null}
 async function grUpload(H,blob,signal){const fd=new FormData();fd.append('files',blob,'frame.jpg');const r=await fetch(H+'/gradio_api/upload',{method:'POST',body:fd,signal});if(!r.ok)throw new Error('upload '+r.status);const j=await r.json();return {path:j[0],meta:{_type:'gradio.FileData'}}}
 async function grCall(sp,prompt,ov,signal,maxMs,onSt){
- const H=hostOf(sp.id);const ps=await grInfo(H,sp.ep,signal);let used=false;
+ const H=hostOf(sp.id),EP=String(sp.ep||'').replace(/^\/+/,'');const ps=await grInfo(H,EP,signal);let used=false;
  const data=ps.map(p=>{const n=p.parameter_name;if(n in ov)return ov[n];const t=(p.python_type&&p.python_type.type)||'';
   if(!used&&t=='str'&&/prompt/i.test(n)){used=true;return prompt}
   if(p.parameter_has_default)return p.parameter_default;return t=='bool'?true:(t=='float'||t=='int')?0:''});
  if(!used){const i=ps.findIndex(p=>/prompt|text/i.test(p.parameter_name));if(i>=0)data[i]=prompt}
- const cr=await fetch(H+'/gradio_api/call/'+sp.ep,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({data}),signal});
+ const cr=await fetch(H+'/gradio_api/call/'+EP,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({data}),signal});
  if(!cr.ok)throw new Error('call '+cr.status);const {event_id}=await cr.json();
  const ac=new AbortController();const to=setTimeout(()=>ac.abort(),maxMs);signal.addEventListener('abort',()=>ac.abort(),{once:true});
- try{const sr=await fetch(H+'/gradio_api/call/'+sp.ep+'/'+event_id,{signal:ac.signal});const rd=sr.body.getReader(),dec=new TextDecoder();let buf='',ev='';
+ try{const sr=await fetch(H+'/gradio_api/call/'+EP+'/'+event_id,{signal:ac.signal});const rd=sr.body.getReader(),dec=new TextDecoder();let buf='',ev='';
   for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
    while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).replace(/\r$/,'');buf=buf.slice(i+1);
     if(line.startsWith('event:'))ev=line.slice(6).trim();else if(line.startsWith('data:')){const d=line.slice(5).trim();
@@ -424,6 +460,11 @@ const IMGP=[
  {k:'flux',n:'Flux سريع',sp:{id:'black-forest-labs/FLUX.1-schnell',ep:'infer'},ov:{width:1024,height:1024,num_inference_steps:4,randomize_seed:true}},
  {k:'sd35',n:'SD 3.5 Turbo',sp:{id:'stabilityai/stable-diffusion-3.5-large-turbo',ep:'infer'},ov:{width:1024,height:1024,num_inference_steps:4,guidance_scale:0,randomize_seed:true,negative_prompt:NEG}},
  {k:'merged',n:'Flux Merged',sp:{id:'multimodalart/flux-1-merged',ep:'infer'},ov:{width:768,height:768,num_inference_steps:8,guidance_scale:3.5,randomize_seed:true}},
+ {k:'zimg',n:'Z-Image',sp:{id:'mrfakename/Z-Image-Turbo',ep:'generate_image'},ov:{width:1536,height:1536,num_inference_steps:8,randomize_seed:true}},
+ {k:'sana',n:'Sana',sp:{id:'Efficient-Large-Model/SanaSprint',ep:'infer'},ov:{width:1536,height:1536,num_inference_steps:4,guidance_scale:4.5,randomize_seed:true}},
+ {k:'sdxlf',n:'SDXL Flash',sp:{id:'KingNish/SDXL-Flash',ep:'run'},ov:{width:1024,height:1024,num_inference_steps:4,guidance_scale:2,use_negative_prompt:false,randomize_seed:true}},
+ {k:'hysts',n:'SDXL',sp:{id:'hysts/SDXL',ep:'predict'},ov:{width:1280,height:1280,num_inference_steps_base:6,use_negative_prompt:false,apply_refiner:false,use_prompt_2:false,use_negative_prompt_2:false,randomize_seed:true}},
+ {k:'rflux',n:'Realtime Flux',sp:{id:'KingNish/Realtime-FLUX',ep:'generate_image'},ov:{width:1024,height:1024}},
  {k:'poll',n:'Sana سريع'},
  {k:'horde',n:'Community HQ'}];
 let imgPick='auto',vidMode=false;
@@ -437,25 +478,33 @@ async function makeImage(q,bm,bd,say,ext,txt){
  const p=await enhance(q);if(!p){bm.t='مقدرتش أفهم وصف الصورة بدقة دلوقتي. جرّب تكتبه تاني بجملة أبسط.';say('');fillBot(bd,bm);return}
  const box=document.createElement('div');box.innerHTML=`<div class="gen"><div class="ph">بجهّز الصورة...</div><span class="tag" style="display:none"></span><div class="bar"><i></i></div></div>`;ext.appendChild(box);
  const gen=box.firstChild,ph=gen.querySelector('.ph'),tag=gen.querySelector('.tag'),bar=gen.querySelector('.bar i');
- const order=imgPick=='auto'?IMGP:[IMGP.find(x=>x.k==imgPick),...IMGP.filter(x=>x.k!=imgPick)].filter(Boolean);
- const tried=[];let got=null;
- for(const P of order){if(sig.aborted)throw new Error('abort');if(P.k=='horde'&&tried.length<2&&imgPick=='auto'&&false)continue;
-  say('بولّد الصورة... ('+P.n+')');ph.textContent='بجرّب '+P.n+'...';bar.style.width='20%';
-  try{const u=await runImg(P,p,sig,(t,pc)=>{ph.textContent=t;if(pc)bar.style.width=pc+'%'},gen);
-   let im=gen.querySelector('img');if(!im){im=document.createElement('img');im.alt='';gen.insertBefore(im,gen.firstChild)}im.src=u;ph.style.display='none';tag.style.display='';tag.textContent=P.n;got={url:u,tag:P.n};break}
-  catch(e){if(sig.aborted)throw e;tried.push(P.k+':'+(e.message||e))}}
+ const spaces=(imgPick=='auto'?IMGP:[IMGP.find(x=>x.k==imgPick),...IMGP.filter(x=>x.k!=imgPick)].filter(Boolean)).filter(x=>x.sp);
+ const POLL=IMGP.find(x=>x.k=='poll'),HORDE_P=IMGP.find(x=>x.k=='horde');
+ const tried=[];let got=null,prev=null;
+ const show=(u,t)=>{let im=gen.querySelector('img');if(!im){im=document.createElement('img');im.alt='';gen.insertBefore(im,gen.firstChild)}im.src=u;ph.style.display='none';tag.style.display='';tag.textContent=t};
+ const fast=(imgPick=='auto'||imgPick=='poll')?runImg(POLL,p,sig,()=>{}).then(u=>{prev={url:u,tag:POLL.n};if(!got)show(u,POLL.n+' (معاينة)')}).catch(e=>{tried.push('poll:'+(e.message||e))}):Promise.resolve();
+ if(imgPick!='poll'){for(const P of spaces){if(sig.aborted)throw new Error('abort');
+  say('بولّد الصورة... ('+P.n+')');if(!prev)ph.textContent='بجرّب '+P.n+'...';bar.style.width='30%';
+  try{const u=await runImg(P,p,sig,(t,pc)=>{if(!prev){ph.textContent=t}if(pc)bar.style.width=pc+'%'});show(u,P.n);got={url:u,tag:P.n};break}
+  catch(e){if(sig.aborted)throw e;tried.push(P.k+':'+(e.message||e))}}}
+ await fast;
+ if(!got&&prev){got=prev;show(prev.url,prev.tag)}
+ if(!got){say('بجرّب الشبكة المجتمعية (ممكن تاخد وقت)...');ph.textContent='بجرّب الشبكة المجتمعية...';
+  try{const u=await runImg(HORDE_P,p,sig,(t,pc)=>{ph.textContent=t;if(pc)bar.style.width=pc+'%'});show(u,HORDE_P.n);got={url:u,tag:HORDE_P.n}}catch(e){if(sig.aborted)throw e;tried.push('horde:'+(e.message||e))}}
  bar.parentNode.remove();say('');
  if(got){bm.g=got;bm.t=''}else{gen.remove();bm.t='مقدرتش أولّد الصورة دلوقتي (كل الخدمات المجانية مشغولة أو وصلت للحد اليومي). جرّب تاني بعد شوية.'}
  fillBot(bd,bm);bm.p=p;bm.tried=tried;
  if(bm.g){const note=document.createElement('div');note.className='stat';note.style.marginTop='6px';note.textContent='الوصف المستخدم: '+p;bd.querySelector('.ext').appendChild(note)}}
 /* ---------- video ---------- */
-const VIDP=[{id:'Lightricks/ltx-video-distilled',ep:'text_to_video',n:'LTX'},{id:'DeepRat/LTX-Video-ZeroGPU-Optimized',ep:'text_to_video',n:'LTX 2'}];
+const VIDP=[{id:'Lightricks/ltx-video-distilled',ep:'text_to_video',n:'LTX'},
+ {id:'Efficient-Large-Model/sana-video2-5b-720p-demo',ep:'generate',n:'Sana Video',ov:{video_duration:'5 seconds'}},
+ {id:'DeepRat/LTX-Video-ZeroGPU-Optimized',ep:'text_to_video',n:'LTX 2'}];
 async function lastFrame(url){const v=document.createElement('video');v.muted=true;v.crossOrigin='anonymous';v.src=url;await new Promise((res,rej)=>{v.onloadedmetadata=res;v.onerror=rej;setTimeout(rej,8000)});
  v.currentTime=Math.max(0,v.duration-0.08);await new Promise(res=>{v.onseeked=res;setTimeout(res,3000)});
  const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);return await new Promise(r=>c.toBlob(r,'image/jpeg',.9))}
 async function genVideo(p,sig,startFrame,secs,onSt){let lastErr='';
  for(const sp of VIDP){if(isCool(sp.id)){lastErr='quota';continue}
-  try{const H=hostOf(sp.id);const ov={mode:startFrame?'image-to-video':'text-to-video',duration_ui:secs||2,height_ui:512,width_ui:704,randomize_seed:true,improve_texture_flag:true};
+  try{const H=hostOf(sp.id);const ov={mode:startFrame?'image-to-video':'text-to-video',duration_ui:secs||2,height_ui:768,width_ui:768,randomize_seed:true,improve_texture_flag:true,...(sp.ov||{})};
    if(startFrame)ov.input_image_filepath=await grUpload(H,startFrame,sig);
    const u=await grCall(sp,p,ov,sig,170000,()=>onSt('بترسم الفيديو... ('+sp.n+')'));const b=await toBlobUrl(u,sig);return {url:b.url,blob:b.blob,model:sp.n}}
   catch(e){if(sig.aborted)throw e;lastErr=e.message||String(e)}}
