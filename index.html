@@ -462,10 +462,11 @@ async function grCall(sp,prompt,ov,signal,maxMs,onSt){
      if(ev=='error'){if(/quota|runs limit|ZeroGPU/i.test(d)){cool[sp.id]=Date.now()+30*60e3;throw new Error('quota')}throw new Error('space error')}
      if(ev=='estimation'||ev=='process_starts'||ev=='generating'){onSt&&onSt(ev)}}}}
   throw new Error('closed')}finally{clearTimeout(to)}}
-async function hd(u,max=2048){try{const im=await new Promise((res,rej)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=rej;i.src=u});
- const sc=Math.min(2,max/Math.max(im.width,im.height));if(sc<=1.01)return{url:u,w:im.width,h:im.height};
- const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);const x=c.getContext('2d');
- x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.filter='contrast(1.05) saturate(1.04)';x.drawImage(im,0,0,c.width,c.height);
+async function hd(u,max=2048,cut=0){try{const im=await new Promise((res,rej)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=rej;i.src=u});
+ const cw=im.width,ch=Math.max(1,Math.round(im.height*(1-cut)));
+ const sc=Math.min(2,max/Math.max(cw,ch));if(sc<=1.01)return{url:u,w:im.width,h:im.height};
+ const c=document.createElement('canvas');c.width=Math.round(cw*sc);c.height=Math.round(ch*sc);const x=c.getContext('2d');
+ x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.filter='contrast(1.05) saturate(1.04)';x.drawImage(im,0,0,cw,ch,0,0,c.width,c.height);
  try{const d=x.getImageData(0,0,c.width,c.height),p=d.data,cp=new Uint8ClampedArray(p),W=c.width,H=c.height;
   for(let y=1;y<H-1;y++){for(let xx=1;xx<W-1;xx++){const i=(y*W+xx)*4;for(let k=0;k<3;k++){const v=cp[i+k]*5-cp[i-4+k]-cp[i+4+k]-cp[i-W*4+k]-cp[i+W*4+k];p[i+k]=v<0?0:v>255?255:v}}}
   x.putImageData(d,0,0)}catch(e){}
@@ -497,14 +498,15 @@ async function makeImage(q,bm,bd,say,ext,txt){
  const POLL=IMGP.find(x=>x.k=='poll'),HORDE_P=IMGP.find(x=>x.k=='horde');
  const tried=[];let got=null,prev=null;
  const show=(u,t)=>{let im=gen.querySelector('img');if(!im){im=document.createElement('img');im.alt='';gen.insertBefore(im,gen.firstChild)}im.src=u;ph.style.display='none';tag.style.display='';tag.textContent=t};
- const fast=(imgPick=='auto'||imgPick=='poll')?runImg(POLL,p,sig,()=>{}).then(u=>{prev={url:u,tag:POLL.n};if(!got)show(u,POLL.n+' (معاينة)')}).catch(e=>{tried.push('poll:'+(e.message||e))}):Promise.resolve();
+ const fast=(imgPick=='auto'||imgPick=='poll')?runImg(POLL,p,sig,()=>{}).then(u=>{prev={url:u,tag:POLL.n,poll:1};if(!got)show(u,POLL.n+' (معاينة)')}).catch(e=>{tried.push('poll:'+(e.message||e))}):Promise.resolve();
  if(imgPick!='poll'){for(const P of spaces){if(sig.aborted)throw new Error('abort');
   say('بولّد الصورة... ('+P.n+')');if(!prev)ph.textContent='بجرّب '+P.n+'...';bar.style.width='30%';
   try{const u=await runImg(P,p,sig,(t,pc)=>{if(!prev){ph.textContent=t}if(pc)bar.style.width=pc+'%'});show(u,P.n);got={url:u,tag:P.n};break}
   catch(e){if(sig.aborted)throw e;tried.push(P.k+':'+(e.message||e))}}}
  await fast;
  if(!got&&prev){got=prev;show(prev.url,prev.tag)}
- if(got){say('بحسّن دقة الصورة...');const H2=await hd(got.url);if(H2.url!=got.url){got.url=H2.url;show(H2.url,got.tag+' · HD '+H2.w+'×'+H2.h)}}
+ if(got&&got.tag&&got.tag.indexOf('سريع')>=0)got.poll=1;
+ if(got){say('بحسّن دقة الصورة...');const H2=await hd(got.url,2048,got.poll?0.06:0);if(H2.url!=got.url){got.url=H2.url;show(H2.url,got.tag+' · HD '+H2.w+'×'+H2.h)}}
  if(!got){say('بجرّب الشبكة المجتمعية (ممكن تاخد وقت)...');ph.textContent='بجرّب الشبكة المجتمعية...';
   try{const u=await runImg(HORDE_P,p,sig,(t,pc)=>{ph.textContent=t;if(pc)bar.style.width=pc+'%'});show(u,HORDE_P.n);got={url:u,tag:HORDE_P.n}}catch(e){if(sig.aborted)throw e;tried.push('horde:'+(e.message||e))}}
  bar.parentNode.remove();say('');
