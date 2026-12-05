@@ -235,13 +235,18 @@ async function wq(host,q,n,chars){
  const d=await J(`https://${host}/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=${n}&prop=extracts&exintro=1&explaintext=1&exchars=${chars}&exlimit=${n}&format=json&origin=*&redirects=1`,5000);
  const pg=Object.values((d.query&&d.query.pages)||{}).sort((a,b)=>a.index-b.index);
  return pg.filter(p=>p.extract&&p.extract.length>40).map(p=>({title:p.title,text:p.extract.trim(),url:`https://${host}/wiki/${encodeURIComponent(p.title.replace(/ /g,'_'))}`,site:label(host),tag:TAG[host.split('.')[1]]||'•',rank:p.index}))}
-async function wdata(q,lang){const d=await J(`https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(q)}&language=${lang}&uselang=${lang}&limit=2&format=json&origin=*`,4000);
 async function ddgi(q){try{const d=await J('https://api.duckduckgo.com/?q='+encodeURIComponent(q.slice(0,300))+'&format=json&no_html=1&skip_disambig=1',5000);const out=[];
  if(d.AbstractText&&d.AbstractURL)out.push({title:(d.Heading||q).slice(0,80),text:d.AbstractText,url:d.AbstractURL,site:'DuckDuckGo',tag:'DDG',rank:1});
  (d.RelatedTopics||[]).forEach(t=>{if(t&&t.Text&&t.FirstURL)out.push({title:t.Text.split(' - ')[0].slice(0,80),text:t.Text,url:t.FirstURL,site:'DuckDuckGo',tag:'DDG',rank:2})});
  return out.slice(0,3)}catch(e){return[]}}
+async function wfull(x){const m=/^https:\/\/([a-z]+)\.wikipedia\.org\/wiki\/(.+)$/.exec(x.url||'');if(!m)return x;
+ try{const d=await J('https://'+m[1]+'.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&redirects=1&format=json&origin=*&titles='+m[2],5000);
+ const p=d&&d.query&&d.query.pages;const k=p&&Object.keys(p)[0];const t=k&&p[k]&&p[k].extract;
+ if(t&&t.length>200)return {...x,text:t.slice(0,4200)}}catch(e){}
+ return x}
 async function wmc(lang,q,n){try{const d=await J('https://api.wikimedia.org/core/v1/wikipedia/'+lang+'/search/page?q='+encodeURIComponent(q.slice(0,200))+'&limit='+n,5000);
  return (d.pages||[]).map(p=>({title:p.title,text:String(p.excerpt||'').replace(/<[^>]+>/g,''),url:'https://'+lang+'.wikipedia.org/wiki/'+encodeURIComponent(p.key||p.title),site:lang=='ar'?'ويكيميديا ع':'Wikimedia EN',tag:'WM',rank:3}))}catch(e){return[]}}
+async function wdata(q,lang){const d=await J(`https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(q)}&language=${lang}&uselang=${lang}&limit=2&format=json&origin=*`,4000);
  return (d.search||[]).filter(x=>x.description).map(x=>({title:x.label,text:`${x.label}: ${x.description}`,url:x.concepturi||('https://www.wikidata.org/wiki/'+x.id),site:'ويكي بيانات',tag:'WD',rank:5}))}
 async function olibs(q){const d=await J(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=4&fields=title,author_name,first_publish_year,key,subject`,5000);
  return (d.docs||[]).map(x=>({title:x.title,text:`كتاب: ${x.title}`+(x.author_name?' — '+x.author_name.slice(0,2).join(', '):'')+(x.first_publish_year?' ('+x.first_publish_year+')':'')+(x.subject?' | مواضيع: '+x.subject.slice(0,5).join(', '):''),url:'https://openlibrary.org'+x.key,site:'Open Library',tag:'OL',rank:6}))}
@@ -294,7 +299,9 @@ async function retrieve(q0,onStatus){
  all.forEach(x=>x.sc=x.fresh?3:score(x));all=all.filter(x=>x.fresh||!keys.length||x.sc>0);
  all.sort((x,y)=>y.sc-x.sc||x.rank-y.rank);
  const seen=new Set();all=all.filter(x=>{const k=x.site+x.title;if(seen.has(k))return false;seen.add(k);return true});
- let tot=0;const out=[];for(const x of all){if(out.length>=8||tot>7200)break;out.push(x);tot+=Math.min(x.text.length,1400)}
+ const rich=await Promise.all(all.slice(0,4).map(x=>/wikipedia\.org\/wiki/.test(x.url||'')?wfull(x):x));
+ rich.forEach((r,i)=>{if(r!==all[i])all[i]=r});
+ let tot=0;const out=[];for(const x of all){if(out.length>=10||tot>14000)break;out.push(x);tot+=Math.min(x.text.length,3200)}
  return out}
 const factualQ=q=>/\b(who|what|when|where|why|how|which|is|are|was|were|does|did|can|capital|born|founded)\b/i.test(q)||/(^|\s)(من|مين|ما|ماذا|ايه|إيه|لماذا|ليه|كيف|ازاي|إزاي|امتى|إمتى|فين|أين|اين|كم|كام|هل|متى|عرف|تاريخ|من هو|من هي)(\s|$|\?)/.test(q);
 const needsRetrieval=q=>q.length>12&&!/^(hi|hello|hey|مرحبا|اهلا|أهلا|ازيك|إزيك|شكرا|thanks?)\b/i.test(q.trim());
@@ -413,8 +420,8 @@ async function send(re){
   else{
    const ret=(!att&&needsRetrieval(q))?retrieve(q,say).catch(()=>[]):Promise.resolve([]);
    const srcs=await ret;
-   let sys='Today is '+new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'. You are Chat X, a smart assistant developed by Mohamed Farag (محمد فرج). Your name is always Chat X. Do not introduce yourself or greet unless asked; answer directly. Never mention any other name, model, company or provider, even if asked; if asked who made you, say you were developed by Mohamed Farag. Do not use LaTeX or $ signs: write formulas in plain text or inside a code block. Reply in the same language as the user (Egyptian Arabic if they write Arabic). Be accurate, clear and well organized; use markdown (lists, headings, code blocks). If sources are provided and relevant, rely on them (items marked as recent news are the freshest information you have; state their dates) and say when they do not cover the question; never invent facts, quotes or book contents. If unsure, say you are not sure.';
-   if(srcs.length)sys+='\n\nSOURCES (open licensed):\n'+srcs.map((x,i)=>`[${i+1}] ${x.title} (${x.site})\n${x.text.slice(0,1400)}`).join('\n\n');
+   let sys='Today is '+new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'. You are Chat X, a smart assistant developed by Mohamed Farag (محمد فرج). Your name is always Chat X. Do not introduce yourself or greet unless asked; answer directly. Never mention any other name, model, company or provider, even if asked; if asked who made you, say you were developed by Mohamed Farag. Do not use LaTeX or $ signs: write formulas in plain text or inside a code block. Reply in the same language as the user (Egyptian Arabic if they write Arabic). Be accurate, clear and well organized; use markdown (lists, headings, code blocks). Answer in depth: explain the why, give concrete numbers, dates and examples when the sources provide them, compare options when the question allows it, and add one short useful detail the user did not ask for only if it directly helps. Prefer specific facts over generalities; never pad. If sources are provided and relevant, rely on them (items marked as recent news are the freshest information you have; state their dates) and say when they do not cover the question; never invent facts, quotes or book contents. If unsure, say you are not sure.';
+   if(srcs.length)sys+='\n\nSOURCES (open licensed):\n'+srcs.map((x,i)=>`[${i+1}] ${x.title} (${x.site})\n${x.text.slice(0,3000)}`).join('\n\n');
    if(!srcs.length&&!att&&factualQ(q))sys+='\n\nNO SOURCES were found for this question. Do not guess: if you are not fully certain of the answer, say plainly in the user\'s language that you could not find reliable information about it, suggest how to narrow the question, and never invent names, numbers, dates, quotes or links.';
    if(att&&att.text)sys+=`\n\nATTACHED ${att.img?'IMAGE':'FILE'} "${att.name}"${att.img?' (you cannot see pixels; below is an automatic caption and OCR text of the image. Answer from them, say plainly that this is an automatic description, and do not invent details beyond it)':''}:\n`+att.text.slice(0,9000);
    else if(att)sys+=`\n\nThe user attached "${att.name}" but no content could be extracted from it. Tell the user that clearly and ask for a clearer image or a text description.`;
@@ -455,6 +462,11 @@ async function grCall(sp,prompt,ov,signal,maxMs,onSt){
      if(ev=='error'){if(/quota|runs limit|ZeroGPU/i.test(d)){cool[sp.id]=Date.now()+30*60e3;throw new Error('quota')}throw new Error('space error')}
      if(ev=='estimation'||ev=='process_starts'||ev=='generating'){onSt&&onSt(ev)}}}}
   throw new Error('closed')}finally{clearTimeout(to)}}
+async function hd(u,max=2048){try{const im=await new Promise((res,rej)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=rej;i.src=u});
+ const sc=Math.min(2,max/Math.max(im.width,im.height));if(sc<=1.01)return{url:u,w:im.width,h:im.height};
+ const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);const x=c.getContext('2d');
+ x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.filter='contrast(1.05) saturate(1.04)';x.drawImage(im,0,0,c.width,c.height);
+ const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.95));return b&&b.size>3000?{url:URL.createObjectURL(b),w:c.width,h:c.height}:{url:u,w:im.width,h:im.height}}catch(e){return{url:u}}}
 async function toBlobUrl(u,signal,kind){const r=await fetch(u,{signal});if(!r.ok)throw new Error('dl '+r.status);const b=await r.blob();if(b.size<3000)throw new Error('tiny');return {url:URL.createObjectURL(b),blob:b}}
 const IMGP=[
  {k:'flux',n:'Flux سريع',sp:{id:'black-forest-labs/FLUX.1-schnell',ep:'infer'},ov:{width:1024,height:1024,num_inference_steps:4,randomize_seed:true}},
@@ -489,6 +501,7 @@ async function makeImage(q,bm,bd,say,ext,txt){
   catch(e){if(sig.aborted)throw e;tried.push(P.k+':'+(e.message||e))}}}
  await fast;
  if(!got&&prev){got=prev;show(prev.url,prev.tag)}
+ if(got){say('بحسّن دقة الصورة...');const H2=await hd(got.url);if(H2.url!=got.url){got.url=H2.url;show(H2.url,got.tag+' · HD '+H2.w+'×'+H2.h)}}
  if(!got){say('بجرّب الشبكة المجتمعية (ممكن تاخد وقت)...');ph.textContent='بجرّب الشبكة المجتمعية...';
   try{const u=await runImg(HORDE_P,p,sig,(t,pc)=>{ph.textContent=t;if(pc)bar.style.width=pc+'%'});show(u,HORDE_P.n);got={url:u,tag:HORDE_P.n}}catch(e){if(sig.aborted)throw e;tried.push('horde:'+(e.message||e))}}
  bar.parentNode.remove();say('');
