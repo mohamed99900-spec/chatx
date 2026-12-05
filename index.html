@@ -466,6 +466,9 @@ async function hd(u,max=2048){try{const im=await new Promise((res,rej)=>{const i
  const sc=Math.min(2,max/Math.max(im.width,im.height));if(sc<=1.01)return{url:u,w:im.width,h:im.height};
  const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);const x=c.getContext('2d');
  x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.filter='contrast(1.05) saturate(1.04)';x.drawImage(im,0,0,c.width,c.height);
+ try{const d=x.getImageData(0,0,c.width,c.height),p=d.data,cp=new Uint8ClampedArray(p),W=c.width,H=c.height;
+  for(let y=1;y<H-1;y++){for(let xx=1;xx<W-1;xx++){const i=(y*W+xx)*4;for(let k=0;k<3;k++){const v=cp[i+k]*5-cp[i-4+k]-cp[i+4+k]-cp[i-W*4+k]-cp[i+W*4+k];p[i+k]=v<0?0:v>255?255:v}}}
+  x.putImageData(d,0,0)}catch(e){}
  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.95));return b&&b.size>3000?{url:URL.createObjectURL(b),w:c.width,h:c.height}:{url:u,w:im.width,h:im.height}}catch(e){return{url:u}}}
 async function toBlobUrl(u,signal,kind){const r=await fetch(u,{signal});if(!r.ok)throw new Error('dl '+r.status);const b=await r.blob();if(b.size<3000)throw new Error('tiny');return {url:URL.createObjectURL(b),blob:b}}
 const IMGP=[
