@@ -331,11 +331,16 @@ async function retrieve(q0,onStatus){
  all.forEach(x=>x.sc=x.fresh?3:score(x));
  const pos=all.filter(x=>x.fresh||!keys.length||x.sc>0);
  all=pos.length>=10?pos:pos.concat(all.filter(x=>pos.indexOf(x)<0).slice(0,12-pos.length));
- all.sort((x,y)=>y.sc-x.sc||x.rank-y.rank);
+ const QUAL=[['worldbank.org',3],['who.int',3],['un.org',3],['europa.eu',3],['gov.uk',3],['.gov',3],['nih.gov',3],['cdc.gov',3],['nasa.gov',3],['pubmed',3],['doi.org',3],['doaj.org',3],['openalex',3],['crossref',3],['arxiv',3],['europepmc',2],['wikipedia.org',2],['wikidata.org',2],['wikisource',2],['openlibrary.org',2],['archive.org',2],['stackoverflow.com',2],['mozilla.org',2],['reuters.com',2],['bbc.co',2],['aljazeera',2],['ahram.org',2]];
+ const qual=x=>{const u=((x.url||'')+' '+(x.site||'')).toLowerCase();let q=0;for(const kv of QUAL)if(u.indexOf(kv[0])>=0)q=Math.max(q,kv[1]);return q};
+ all.forEach(x=>{if(!x.q)x.q=qual(x)});
+ all.sort((x,y)=>y.sc-x.sc||y.q-x.q||x.rank-y.rank);
  const seen=new Set();all=all.filter(x=>{const k=x.site+x.title;if(seen.has(k))return false;seen.add(k);return true});
  const rich=await Promise.all(all.slice(0,6).map(x=>/wikipedia\.org\/wiki/.test(x.url||'')?wfull(x):x));
  rich.forEach((r,i)=>{if(r!==all[i])all[i]=r});
- let tot=0;const out=[];for(const x of all){if(out.length>=16||tot>24000)break;out.push(x);tot+=Math.min(x.text.length,4200)}
+ const NUMQ=/كم|عدد|نسبة|سعر|إحصاء|تعداد|population|how many|rate|gdp|inflation|statistics/i.test(q0);
+ if(NUMQ){const off=all.filter(x=>(x.q||0)>=2);if(off.length>=3)all=off}
+ let tot=0;const out=[];const per={};for(const x of all){if(out.length>=16||tot>24000)break;const k=x.site;if((per[k]=(per[k]||0)+1)>5)continue;out.push(x);tot+=Math.min(x.text.length,4200)}
  return out}
 const factualQ=q=>/\b(who|what|when|where|why|how|which|is|are|was|were|does|did|can|capital|born|founded)\b/i.test(q)||/(^|\s)(من|مين|ما|ماذا|ايه|إيه|لماذا|ليه|كيف|ازاي|إزاي|امتى|إمتى|فين|أين|اين|كم|كام|هل|متى|عرف|تاريخ|من هو|من هي)(\s|$|\?)/.test(q);
 const needsRetrieval=q=>q.length>12&&!/^(hi|hello|hey|مرحبا|اهلا|أهلا|ازيك|إزيك|شكرا|thanks?)\b/i.test(q.trim());
@@ -456,7 +461,9 @@ async function send(re){
    const srcs=await ret;
    let sys='Today is '+new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'. You are Chat X, a smart assistant developed by Mohamed Farag (محمد فرج). Your name is always Chat X. Do not introduce yourself or greet unless asked; answer directly. Never mention any other name, model, company or provider, even if asked; if asked who made you, say you were developed by Mohamed Farag. Do not use LaTeX or $ signs: write formulas in plain text or inside a code block. Reply in the same language as the user (Egyptian Arabic if they write Arabic). Be accurate, clear and well organized; use markdown (lists, headings, code blocks). Answer in depth: explain the why, give concrete numbers, dates and examples when the sources provide them, compare options when the question allows it, and add one short useful detail the user did not ask for only if it directly helps. Prefer specific facts over generalities; never pad. If sources are provided and relevant, rely on them (items marked as recent news are the freshest information you have; state their dates) and say when they do not cover the question; never invent facts, quotes or book contents. If unsure, say you are not sure.';
    if(srcs.length)sys+='\n\nSOURCES (open licensed):\n'+srcs.map((x,i)=>`[${i+1}] ${x.title} (${x.site})\n${x.text.slice(0,2600)}`).join('\n\n');
-   sys+='\n\nFor numbers, prices, dates, statistics or anything about the recent past: use them only if a source states them explicitly. If the sources do not state the exact figure/date asked for, say plainly that you could not find a reliable up-to-date number instead of estimating or inventing.';
+   sys+='\n\nRULES FOR NUMBERS: any number, statistic, price or date you state must be attributed right next to it with its source name and year (example: "according to the World Bank, 2023: 116 million"). If the sources disagree, give the range and say who says what. If no source states the exact figure asked for, say plainly that you could not find a reliable confirmed number instead of estimating, rounding or inventing one. Never present an estimate as an official figure.';
+ const figs=[];srcs.forEach(x=>{if((x.q||0)>=3){const m=(x.text||'').match(/[\d][\d,\.]{3,}(\s*\(?(19|20)\d\d)?/);if(m)figs.push((x.site||'')+': '+m[0])}});
+ if(figs.length&&/كم|عدد|نسبة|سعر|إحصاء|تعداد|population|how many|rate|gdp|inflation/i.test(q))sys+='\n\nOFFICIAL FIGURES FROM THE SOURCES (quote with source and year): '+figs.slice(0,6).join(' | ');
  if(!srcs.length&&!att&&factualQ(q))sys+='\n\nNO SOURCES were found for this question. Do not guess: if you are not fully certain of the answer, say plainly in the user\'s language that you could not find reliable information about it, suggest how to narrow the question, and never invent names, numbers, dates, quotes or links.';
    if(att&&att.text)sys+=`\n\nATTACHED ${att.img?'IMAGE':'FILE'} "${att.name}"${att.img?' (you cannot see pixels; below is an automatic caption and OCR text of the image. Answer from them, say plainly that this is an automatic description, and do not invent details beyond it)':''}:\n`+att.text.slice(0,9000);
    else if(att)sys+=`\n\nThe user attached "${att.name}" but no content could be extracted from it. Tell the user that clearly and ask for a clearer image or a text description.`;
