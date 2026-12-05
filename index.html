@@ -56,7 +56,7 @@ header{display:flex;align-items:center;gap:6px;padding:8px 10px;padding-top:calc
 .gen img{width:100%;height:100%;object-fit:cover;display:block}
 .gen .tag{position:absolute;top:8px;inset-inline-start:8px;background:#000a;color:#fff;font-size:11px;padding:4px 9px;border-radius:999px}
 .gen .bar{position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--sf2)}.gen .bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .6s}
-.gen.vid{aspect-ratio:704/512;max-width:min(100%,560px)}.gen video{width:100%;height:100%;object-fit:cover;display:block;background:#000}.chip select{background:var(--sf2);color:var(--tx);border:1px solid var(--ln);border-radius:8px;padding:2px 6px;font:inherit;font-size:12px}
+.gen.vid{aspect-ratio:1216/704;max-width:min(100%,560px)}.gen video{width:100%;height:100%;object-fit:cover;display:block;background:#000}.chip select{background:var(--sf2);color:var(--tx);border:1px solid var(--ln);border-radius:8px;padding:2px 6px;font:inherit;font-size:12px}
 .gen .ph{color:var(--mu);font-size:13px;text-align:center;padding:20px}
 .gl2{display:flex;gap:8px;margin-top:8px}.gl2 a,.gl2 button{background:var(--sf);border:1px solid var(--ln);padding:7px 14px;border-radius:999px;font-size:13px;cursor:pointer;color:var(--tx);text-decoration:none}
 .hello{margin:auto;width:100%;max-width:640px;padding:20px 16px;text-align:center}
@@ -522,7 +522,7 @@ async function lastFrame(url){const v=document.createElement('video');v.muted=tr
  const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);return await new Promise(r=>c.toBlob(r,'image/jpeg',.9))}
 async function genVideo(p,sig,startFrame,secs,onSt){let lastErr='';
  for(const sp of VIDP){if(isCool(sp.id)){lastErr='quota';continue}
-  try{const H=hostOf(sp.id);const ov={mode:startFrame?'image-to-video':'text-to-video',duration_ui:secs||2,height_ui:768,width_ui:768,randomize_seed:true,improve_texture_flag:true,...(sp.ov||{})};
+  try{const H=hostOf(sp.id);const ov={mode:startFrame?'image-to-video':'text-to-video',duration_ui:secs||2,height_ui:704,width_ui:1216,randomize_seed:true,improve_texture_flag:true,...(sp.ov||{})};
    if(startFrame)ov.input_image_filepath=await grUpload(H,startFrame,sig);
    const u=await grCall(sp,p,ov,sig,170000,()=>onSt('بترسم الفيديو... ('+sp.n+')'));const b=await toBlobUrl(u,sig);return {url:b.url,blob:b.blob,model:sp.n}}
   catch(e){if(sig.aborted)throw e;lastErr=e.message||String(e)}}
