@@ -473,7 +473,16 @@ async function send(re){
    let acc='',pend=false,first=false,fin=false;const paint=()=>{pend=false;if(fin)return;txt.innerHTML=md(clean(acc));scroll()};
    try{for await(const tk of stream(msgs,ctl.signal)){if(!first){first=true;say('')}acc+=tk;if(!pend){pend=true;requestAnimationFrame(paint)}}}
    catch(e){if(ctl.signal.aborted){acc=acc||'(تم الإيقاف)'}else{acc=acc||'الخدمة المجانية مشغولة دلوقتي. جرّب تاني بعد شوية.'}}
-   fin=true;say('');acc=clean(acc);bm.t=acc;if(srcs.length&&acc.length>20&&!/مشغولة دلوقتي/.test(acc))bm.s=srcs.map(({title,url,site,tag})=>({title,url,site,tag}));fillBot(bd,bm)}
+   fin=true;say('');acc=clean(acc);
+   try{if(srcs.length&&acc.indexOf('📌')<0&&/كم|عدد|نسبة|سعر|إحصاء|تعداد|population|how many|rate|gdp|inflation|مليون|مليار/i.test(q||'')){
+    const norm=t=>String(t).replace(/[\s,\.\u066C\u060C]/g,'');
+    const nums=[...new Set([...acc.matchAll(/\d[\d,\.]{2,}/g)].map(m=>m[0].replace(/[,\.]/g,'')).filter(x=>x.length>=3&&!(x.length===4&&/^(19|20)/.test(x))))].sort((a,b)=>b.length-a.length).slice(0,3);
+    const lines=[];let missing=0;
+    for(const nu of nums){const hit=srcs.find(x=>norm(x.text).indexOf(nu)>=0||norm(x.text).indexOf(nu.slice(0,4))>=0);if(hit){lines.push(nu+' — '+(hit.site||'')+(hit.title?': '+String(hit.title).slice(0,70):''))}else missing++}
+    if(lines.length)acc+='\n\n📌 نسبة الأرقام: '+lines.join(' · ');
+    if(missing&&!lines.length)acc+='\n\n⚠️ الرقم ده مش موجود حرفيًا في المصادر اللي فتحتها، خده كتقدير مش كرقم رسمي.';
+   }}catch(e){}
+   bm.t=acc;if(srcs.length&&acc.length>20&&!/مشغولة دلوقتي/.test(acc))bm.s=srcs.map(({title,url,site,tag})=>({title,url,site,tag}));fillBot(bd,bm)}
  }catch(e){say('');bm.t=bm.t||'حصلت مشكلة. جرّب تاني.';fillBot(bd,bm)}
  setBusy(false);ctl=null;scroll();
  if(cur.msgs.filter(m=>m.r=='u').length==1)cur.title=(q||'ملف').slice(0,40);
