@@ -282,14 +282,15 @@ async function retrieve(q0,onStatus){
  const ar=isAr(q0),a=ar?'ar':'en';let q=kw(q0)||q0;
  const names=[];const jobs=[];
  const add=(n,p)=>{names.push(n);jobs.push(p)};
- add('ويكيبيديا',wq(a+'.wikipedia.org',q,3,1800));
- add('ويكي كتب',wq(a+'.wikibooks.org',q,2,1100));
+ add('ويكيبيديا',wq(a+'.wikipedia.org',q,5,1800));
+ add('ويكي كتب',wq(a+'.wikibooks.org',q,3,1100));
  add('ويكي مصدر',wq(a+'.wikisource.org',q,2,1000));
  add('ويكيفرسيتي',wq(a+'.wikiversity.org',q,1,1000));
  add('ويكي بيانات',wdata(q,a));
  add('DuckDuckGo',ddgi(q0));
 
- add('ويكيميديا',wmc(a,q,3));
+ add('ويكيميديا',wmc(a,q,4));
+ if(!ar)add('Wikipedia ع',wq('ar.wikipedia.org',q,2,1500));
  if(ar){names.push('بحث إنجليزي');jobs.push((async()=>{const en=await mm(q0);if(!en)return[];const r=await Promise.all([ddgi(en),wmc('en',en,2),oalex(en)]);return r[0].concat(r[1]).concat(r[2])})().catch(()=>[]))}
  if(ar&&q0.length>20)add('Wikipedia En',wq('en.wikipedia.org',q,1,1200));
  if(/كتاب|رواية|مؤلف|كاتب|book|novel|author|isbn|read/i.test(q0)){add('Open Library',olibs(q));add('Internet Archive',iarch(q))}
