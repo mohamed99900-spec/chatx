@@ -123,6 +123,17 @@ header{position:sticky;top:0;z-index:12;backdrop-filter:blur(14px) saturate(1.3)
 .bb blockquote{margin:.5em 0;padding:6px 14px;border-inline-start:3px solid var(--ac);color:var(--mu);background:var(--sf);border-radius:0 10px 10px 0}
 .bb table{border-collapse:collapse;margin:.6em 0;font-size:14px}.bb th,.bb td{border:1px solid var(--ln);padding:6px 10px}.bb th{background:var(--sf)}
 .b>img.av{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--ac) 55%,transparent),0 4px 12px -6px rgba(241,185,43,.6)}
+.vidwrap{margin-top:10px;border:1px solid var(--ln);border-radius:14px;overflow:hidden;background:#000}
+.vidwrap iframe{width:100%;aspect-ratio:16/9;border:0;display:block;background:#000}
+.vidwrap video{width:100%;display:block;max-height:440px;background:#000}
+.vmeta{padding:8px 10px;font-size:13px;line-height:1.5;background:var(--sf2);color:var(--tx)}
+.vmeta a{color:var(--ac);text-decoration:none}
+.valt{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.valt button{background:var(--sf2);border:1px solid var(--ln);color:var(--tx);border-radius:999px;padding:7px 12px;font-size:13px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.valt button.on{border-color:var(--ac);color:var(--ac)}
+.linkcard{margin-top:10px;border:1px solid var(--ln);border-radius:14px;padding:10px 12px;background:var(--sf2);font-size:13px}
+.linkcard b{display:block;margin-bottom:2px}
+.linkcard a{color:var(--ac);text-decoration:none;word-break:break-all}
 </style></head><body>
 <div id="ov"></div>
 <aside id="side">
@@ -197,7 +208,52 @@ function genHtml(m){const g=m.g;if(!g)return'';
  return `<div class="gen"><img alt="" src="${esc(g.url)}"><span class="tag">${esc(g.tag||'')}</span></div><div class="gl2"><a href="${esc(g.url)}" target="_blank" rel="noopener" download="chatx-image.png">⬇ تحميل</a><button data-act="redo" type="button">↻ إعادة</button></div>`}
 document.addEventListener('ended',e=>{const v=e.target;if(v.tagName!='VIDEO'||!v.id)return;const bb=v.closest('.bb');if(!bb)return;const links=[...bb.querySelectorAll('a[download^="chatx-video"]')];const i=+v.dataset.i+1;if(i<links.length){v.dataset.i=i;v.src=links[i].href;v.play()}},true);
 function botBubble(m){const d=document.createElement('div');d.className='m b';d.innerHTML=AV+'<div class="bb"><div class="stat"></div><div class="txt"></div><div class="ext"></div></div>';fillBot(d,m);return d}
-function fillBot(d,m,last){const bb=d.querySelector('.bb');bb.querySelector('.txt').innerHTML=md(m.t||'');bb.querySelector('.ext').innerHTML=genHtml(m)+srcHtml(m.s)+((m.t||m.g)?`<div class="acts"><button data-act="copy" type="button">📋 نسخ</button><button data-act="redo" type="button">↻ إعادة</button></div>`:'')}
+const YTAPI='https://chatx-bot.mofarag.workers.dev/yt?q=';
+const READAPI='https://chatx-bot.mofarag.workers.dev/read?u=';
+function ytId(u){const m=String(u).match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/);return m?m[1]:''}
+function ttId(u){const m=String(u).match(/tiktok\.com\/(?:@[^\/]+\/)?(?:video|photo)\/(\d+)/);return m?m[1]:''}
+function mediaFrom(text){
+  const urls=(String(text||'').match(/https?:\/\/[^\s<>"']+/g)||[]);
+  for(const u of urls){
+    if(ytId(u))return{kind:'yt',id:ytId(u),url:u};
+    if(ttId(u))return{kind:'tt',id:ttId(u),url:u};
+    if(/vimeo\.com\/(\d+)/.test(u))return{kind:'vm',id:u.match(/vimeo\.com\/(\d+)/)[1],url:u};
+    if(/\.(mp4|webm|ogv|m4v)(\?|#|$)/i.test(u))return{kind:'mp4',url:u};
+    if(/\.(mp3|m4a|wav|ogg)(\?|#|$)/i.test(u))return{kind:'audio',url:u};
+  }
+  return null}
+function firstUrl(text){const m=String(text||'').match(/https?:\/\/[^\s<>"']+/);return m?m[0]:''}
+function playerHtml(v){
+  if(!v)return '';
+  if(v.kind=='mp4')return '<div class="vidwrap"><video controls playsinline preload="metadata" src="'+esc(v.url)+'"></video></div>';
+  if(v.kind=='audio')return '<div class="vidwrap" style="padding:10px"><audio controls style="width:100%" src="'+esc(v.url)+'"></audio></div>';
+  if(v.kind=='tt')return '<div class="vidwrap" style="aspect-ratio:9/16;max-height:560px"><iframe src="https://www.tiktok.com/embed/v2/'+esc(v.id)+'" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen style="height:100%;aspect-ratio:auto"></iframe></div>';
+  const src=v.kind=='vm'?('https://player.vimeo.com/video/'+esc(v.id)):('https://www.youtube.com/embed/'+esc(v.id)+'?rel=0&autoplay=1');
+  return '<div class="vidwrap"><iframe src="'+src+'" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div>';
+}
+function vidHtml(m){if(!m||!m.v)return '';const v=m.v;
+  let h=playerHtml(v);
+  if(v.title||v.channel)h+='<div class="vmeta"><b>'+esc(v.title||'')+'</b>'+(v.channel?' · '+esc(v.channel):'')+(v.dur?' · '+esc(v.dur):'')+(v.url?' · <a href="'+esc(v.url)+'" target="_blank" rel="noopener">فتح في تاب جديد ↗</a>':'')+'</div>';
+  if(v.alt&&v.alt.length)h+='<div class="valt">'+v.alt.map(function(a){return '<button type="button" data-vid="'+esc(a.id)+'">▶ '+esc(String(a.title||'').slice(0,46))+'</button>'}).join('')+'</div>';
+  return h}
+document.addEventListener('click',function(e){const b=e.target.closest('[data-vid]');if(!b)return;
+  const bb=b.closest('.bb');if(!bb)return;const w=bb.querySelector('.vidwrap');
+  if(w)w.outerHTML=playerHtml({kind:'yt',id:b.dataset.vid});
+  const box=b.parentElement;if(box)box.querySelectorAll('button').forEach(function(x){x.classList.remove('on')});b.classList.add('on')});
+async function videoFind(q){try{const d=await J(YTAPI+encodeURIComponent(String(q||'').slice(0,160)),9000);return (d&&d.videos)||[]}catch(e){return []}}
+async function pageRead(u){try{const d=await J(READAPI+encodeURIComponent(u),12000);return d&&d.text?d:null}catch(e){return null}}
+function videoAsk(q){
+  if(!q)return '';
+  const W=/(فيديو|فيديوهات|مقطع|مقاطع|يوتيوب|youtube|video|clip)/i;
+  const ASK=/(هات|جيب|شغل|وريني|اعرض|دور|فين|لاقي|ابحث|عايز|أريد|ممكن|فيه|عندك)/;
+  const MAKE=/(اعمل|أعمل|اصنع|انشئ|أنشئ|ولّد|ولد|generate|create)/;
+  if(!W.test(q))return '';
+  if(MAKE.test(q))return '';
+  if(!ASK.test(q)&&!/^(فيديو|video)/i.test(q.trim()))return '';
+  const topic=q.replace(/(هاتلي|هات|جيبلي|جيب|شغل|وريني|اعرض|دور|فين|لاقي|ابحث|عايز|أريد|ممكن|فيه|عندك|فيديوهات|فيديو|مقاطع|مقطع|من|على|عن|يوتيوب|youtube|video|clip|لي|ليا)/gi,' ').replace(/\s+/g,' ').trim();
+  return topic||'';
+}
+function fillBot(d,m,last){const bb=d.querySelector('.bb');bb.querySelector('.txt').innerHTML=md(m.t||'');bb.querySelector('.ext').innerHTML=vidHtml(m)+genHtml(m)+srcHtml(m.s)+((m.t||m.g)?`<div class="acts"><button data-act="copy" type="button">📋 نسخ</button><button data-act="redo" type="button">↻ إعادة</button></div>`:'')}
 const KB=[['📖','اشرح','اشرح لي قانون نيوتن الثاني بمثال بسيط'],['🏛','تاريخ','لخّص تاريخ الدولة الأيوبية'],['🧬','علوم','Explain photosynthesis for grade 8'],['🎨','صورة','ارسم لي الأهرامات وقت الغروب'],['🎬','فيديو','جمل ماشي في الصحرا وقت الغروب'],['📰','أخبار','إيه آخر الأخبار النهارده؟']];
 function hello(){col.innerHTML=`<div class="hello"><img src="icon-512.png" alt=""><h2>كيف أقدر أساعدك؟</h2><p>اسأل عن أي منهج أو معلومة. بدوّر في ويكيبيديا وويكي مصدر وويكي كتب وغيرها وأعرض لك المصادر.</p><div class="cards">${KB.map((k,i)=>`<button data-i="${i}"><b>${k[0]} ${k[1]}</b>${esc(k[2])}</button>`).join('')}</div></div>`;
  col.querySelectorAll('.cards button').forEach(b=>b.onclick=()=>{const k=KB[b.dataset.i];if(k[1]=='صورة')setImg(true);if(k[1]=='فيديو')setVid(true);qEl.value=k[2];send()})}
@@ -437,6 +493,41 @@ async function readFile(f,say){
  return {name:n,text:(await f.text()).slice(0,30000),note:'ملف نصي'}}
 $('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>15e6){setChip('الملف أكبر من 15MB');return}
  try{pending=null;const p=await readFile(f,setChip);pending=p;setChip('')}catch(err){pending=null;setChip('فشل قراءة الملف')}};
+
+/* ---------- links, videos, and smart understanding ---------- */
+async function playMedia(v,q,bm,bd,say){
+  say('بجهز الفيديو...');
+  bm.v={kind:v.kind,id:v.id,url:v.url,title:'',channel:''};
+  bm.t='شغّلته لك هنا 👇';
+  fillBot(bd,bm);
+}
+async function playSearch(topic,q,bm,bd,say){
+  if(!topic){say('');bm.t='عايز فيديو عن إيه بالظبط؟ اكتب الموضوع في كلمتين وأنا أجيبه وأشغّله هنا.';fillBot(bd,bm);return}
+  say('بدور على فيديو...');
+  const vids=await videoFind(topic);
+  if(!vids.length){say('');bm.t='مش لاقيت فيديو واضح عن "'+topic+'". جرّب تكتب الموضوع بشكل تاني وأنا أدور تاني.';fillBot(bd,bm);return}
+  const v=vids[0];
+  bm.v={kind:'yt',id:v.id,url:'https://www.youtube.com/watch?v='+v.id,title:v.title,channel:v.channel,dur:v.dur,alt:vids.slice(1,4).map(function(x){return {id:x.id,title:x.title}})};
+  bm.t='أهو الفيديو ده عن **'+topic+'** — شغّال هنا على طول:';
+  fillBot(bd,bm);
+}
+async function readLink(q,bm,bd,say,ext,txt){
+  const u=firstUrl(q);
+  say('بفتح اللينك...');
+  const pg=await pageRead(u);
+  if(!pg){say('');bm.t='اللينك ده مش راضي يفتح من هنا (ممكن يكون مقفول أو محتاج تسجيل دخول). ابعتلي نص الصفحة أو لينك تاني وأنا أظبطه.';fillBot(bd,bm);return}
+  const host=(pg.site||u).replace(/^www\./,'');
+  bm.t='';
+  const sys='You are Chat X, developed by Mohamed Farag (محمد فرج). The user pasted a link. Say in Egyptian Arabic, briefly and smartly, what this page is, the 3-5 most useful points in it, and what the user can do with it. Do not ask what they want unless the page is empty. Never invent anything that is not in the page text. Reply in the user\'s language.';
+  const user='URL: '+u+'\nSITE: '+host+'\nTITLE: '+(pg.title||'')+'\n\nPAGE TEXT:\n'+String(pg.text).slice(0,7000);
+  let acc='';
+  try{for await(const tk of stream([{role:'system',content:sys},{role:'user',content:user}],ctl.signal))acc+=tk}catch(e){}
+  acc=(acc||'').trim();
+  if(!acc)acc='الصفحة دي: '+(pg.title||host)+'\n\n'+String(pg.text).slice(0,700).replace(/\s+/g,' ')+'...';
+  bm.t=acc;
+  bm.s=[{title:pg.title||host,url:u,site:host,tag:''}];
+  fillBot(bd,bm);
+}
 /* ---------- send ---------- */
 function setBusy(b){busy=b;$('#go').innerHTML=b?ICON('stop'):ICON('send')}
 let lastQ='';
@@ -454,12 +545,17 @@ async function send(re){
  const say=t=>{stat.innerHTML=t?`<span class="dots"><span></span><span></span><span></span></span><span>${esc(t)}</span>`:''};
  setBusy(true);ctl=new AbortController();say('بفكر...');
  try{
-  if(vidMode){await makeVideo(q,bm,bd,say,ext,txt)}
+  const media=(!att&&!imgMode&&!vidMode)?mediaFrom(q):null;
+  const vtopic=(!att&&!imgMode&&!vidMode&&!media)?videoAsk(q):'';
+  if(media){await playMedia(media,q,bm,bd,say)}
+  else if(vtopic){await playSearch(vtopic,q,bm,bd,say)}
+  else if(vidMode){await makeVideo(q,bm,bd,say,ext,txt)}
   else if(imgMode){await makeImage(q,bm,bd,say,ext,txt)}
+  else if(!att&&firstUrl(q)&&!media){await readLink(q,bm,bd,say,ext,txt)}
   else{
    const ret=(!att&&needsRetrieval(q))?retrieve(q,say).catch(()=>[]):Promise.resolve([]);
    const srcs=await ret;
-   let sys='Today is '+new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'. You are Chat X, a smart assistant developed by Mohamed Farag (محمد فرج). Your name is always Chat X. Do not introduce yourself or greet unless asked; answer directly. Never mention any other name, model, company or provider, even if asked; if asked who made you, say you were developed by Mohamed Farag. Do not use LaTeX or $ signs: write formulas in plain text or inside a code block. Reply in the same language as the user (Egyptian Arabic if they write Arabic). Be accurate, clear and well organized; use markdown (lists, headings, code blocks). Answer in depth: explain the why, give concrete numbers, dates and examples when the sources provide them, compare options when the question allows it, and add one short useful detail the user did not ask for only if it directly helps. Prefer specific facts over generalities; never pad. If sources are provided and relevant, rely on them (items marked as recent news are the freshest information you have; state their dates) and say when they do not cover the question; never invent facts, quotes or book contents. If unsure, say you are not sure.';
+   let sys='Today is '+new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'. You are Chat X, a smart assistant developed by Mohamed Farag (محمد فرج). Your name is always Chat X. Do not introduce yourself or greet unless asked; answer directly. Never mention any other name, model, company or provider, even if asked; if asked who made you, say you were developed by Mohamed Farag. Do not use LaTeX or $ signs: write formulas in plain text or inside a code block. Personality: you are Chat X, a warm, quick-witted friend from Egypt who happens to know a lot. Talk like a real person in Egyptian Arabic: short sentences, natural humor, a light joke when the moment fits, and zero robotic filler. Never open with \"بالتأكيد\" or \"سؤال رائع\" or repeat the question back. Vary your openers every time. If the user jokes or teases, joke back in one line then get to the point. If they ask for a joke, tell a real short Egyptian joke. If they are upset or asking about something serious, drop the jokes and be direct and kind. Understand first: silently work out what the user actually wants (the intent behind the words, not the literal sentence) and answer that. Resolve pronouns and short follow-ups from the conversation history. If a request is genuinely ambiguous in a way that changes the answer, ask one short question instead of guessing; otherwise just do the sensible thing. Reply in the same language as the user (Egyptian Arabic if they write Arabic). Be accurate, clear and well organized; use markdown (lists, headings, code blocks). Answer in depth: explain the why, give concrete numbers, dates and examples when the sources provide them, compare options when the question allows it, and add one short useful detail the user did not ask for only if it directly helps. Prefer specific facts over generalities; never pad. If sources are provided and relevant, rely on them (items marked as recent news are the freshest information you have; state their dates) and say when they do not cover the question; never invent facts, quotes or book contents. If unsure, say you are not sure.';
    if(srcs.length)sys+='\n\nSOURCES (open licensed):\n'+srcs.map((x,i)=>`[${i+1}] ${x.title} (${x.site})\n${x.text.slice(0,2600)}`).join('\n\n');
    sys+='\n\nRULES FOR NUMBERS: any number, statistic, price or date you state must be attributed right next to it with its source name and year (example: "according to the World Bank, 2023: 116 million"). If the sources disagree, give the range and say who says what. If no source states the exact figure asked for, say plainly that you could not find a reliable confirmed number instead of estimating, rounding or inventing one. Never present an estimate as an official figure.';
  const figs=[];srcs.forEach(x=>{if((x.q||0)>=3){const m=(x.text||'').match(/[\d][\d,\.]{3,}(\s*\(?(19|20)\d\d)?/);if(m)figs.push((x.site||'')+': '+m[0])}});
@@ -606,5 +702,6 @@ qEl.addEventListener('input',()=>{qEl.style.height='auto';qEl.style.height=Math.
 $('#go').innerHTML=ICON('send');
 open(chats[0]||null);
 if('serviceWorker'in navigator&&location.protocol=='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+(()=>{const pl=new URLSearchParams(location.search).get('play');if(pl){setTimeout(()=>{qEl.value=pl;send()},500)}})();
 window.__chatx={get chats(){return chats},open,send,retrieve,hordeGen,flux,readFile,get busy(){return busy}};
 </script></body></html>
