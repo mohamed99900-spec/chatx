@@ -350,6 +350,26 @@ async function wbank(q){try{
  const d=await J('https://api.worldbank.org/v2/country/'+c+'/indicator/'+ind+'?format=json&per_page=8&date=2019:2026',7000);
  const rows=(d&&d[1])||[];
  return rows.filter(r=>r&&r.value).slice(0,5).map(r=>({title:'World Bank — '+r.indicator.value+' — '+r.country.value+' '+r.date,text:r.indicator.value+': '+r.value+' ('+r.date+', '+r.country.value+') — مصدر رسمي: البنك الدولي',url:'https://data.worldbank.org/indicator/'+ind+'?locations='+c,site:'World Bank',tag:'WB',rank:4}))}catch(e){return[]}}
+
+/* ---------- extra verified open sources (all keyless + CORS-open) ---------- */
+async function europepmc(q){try{const d=await J('https://www.ebi.ac.uk/europepmc/webservices/rest/search?query='+encodeURIComponent(q.slice(0,200))+'&format=json&pageSize=4&resultType=core',7000);
+ return (((d&&d.resultList&&d.resultList.result)||[])).filter(r=>r.title).map(r=>({title:r.title,text:(r.title+'. '+(r.abstractText||'')).slice(0,1400),url:'https://europepmc.org/article/'+(r.source||'MED')+'/'+r.id,site:'Europe PMC',q:3}))}catch(e){return []}}
+async function trials(q){try{const d=await J('https://clinicaltrials.gov/api/v2/studies?query.term='+encodeURIComponent(q.slice(0,200))+'&pageSize=4&fields=NCTId,BriefTitle,OverallStatus,StartDate,LeadSponsorName',7000);
+ return (((d&&d.studies)||[])).map(x=>{const p2=(x.protocolSection||{}),id=(p2.identificationModule||{}),st=(p2.statusModule||{});
+  return {title:id.briefTitle||'',text:((id.briefTitle||'')+' — حالة الدراسة: '+((st.overallStatus)||'')+' — بدأت: '+((st.startDateStruct||{}).date||'')).slice(0,700),url:'https://clinicaltrials.gov/study/'+(id.nctId||''),site:'ClinicalTrials',q:3}}).filter(x=>x.title)}catch(e){return []}}
+async function ghrepo(q){try{const d=await J('https://api.github.com/search/repositories?q='+encodeURIComponent(q.slice(0,160))+'&per_page=3&sort=stars',7000);
+ return (((d&&d.items)||[])).map(r=>({title:r.full_name,text:(r.full_name+' — '+(r.description||'')+' — ⭐'+r.stargazers_count+' — '+(r.language||'')).slice(0,700),url:r.html_url,site:'GitHub',q:3}))}catch(e){return []}}
+async function seqa(q){try{const d=await J('https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&q='+encodeURIComponent(q.slice(0,200))+'&pagesize=3&site=stackoverflow&filter=withbody',7000);
+ return (((d&&d.items)||[])).map(x=>({title:x.title,text:(x.title+' — '+String(x.body||'').replace(/<[^>]+>/g,' ')).slice(0,1200),url:x.link,site:'Stack Overflow',q:3}))}catch(e){return []}}
+async function openlib2(q){try{const d=await J('https://openlibrary.org/search.json?q='+encodeURIComponent(q.slice(0,160))+'&limit=3&fields=title,author_name,first_publish_year,key,subject',7000);
+ return (((d&&d.docs)||[])).filter(b=>b.title).map(b=>({title:b.title+(b.author_name&&b.author_name[0]?' — '+b.author_name[0]:''),text:('كتاب: '+b.title+(b.author_name&&b.author_name[0]?' للمؤلف '+b.author_name[0]:'')+(b.first_publish_year?' — أول نشر '+b.first_publish_year:'')+(b.subject?' — المواضيع: '+b.subject.slice(0,4).join('، '):'')).slice(0,700),url:'https://openlibrary.org'+(b.key||''),site:'Open Library',q:2}))}catch(e){return []}}
+async function pubchem(q){try{const d=await J('https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/'+encodeURIComponent(q.slice(0,80))+'/property/MolecularFormula,MolecularWeight,IUPACName/JSON',7000);
+ const pr=d&&d.PropertyTable&&d.PropertyTable.Properties&&d.PropertyTable.Properties[0];if(!pr)return [];
+ return [{title:pr.IUPACName||q,text:('مركب كيميائي: '+(pr.IUPACName||q)+' — الصيغة '+pr.MolecularFormula+' — الوزن الجزيئي '+pr.MolecularWeight).slice(0,600),url:'https://pubchem.ncbi.nlm.nih.gov/compound/'+encodeURIComponent(q.slice(0,80)),site:'PubChem',q:3}]}catch(e){return []}}
+async function coingecko(q){try{const ids=(q.match(/bitcoin|btc|ethereum|eth|solana|sol|dogecoin|doge|ripple|xrp|binance|bnb/gi)||[]).map(x=>x.toLowerCase()).map(x=>({btc:'bitcoin',eth:'ethereum',sol:'solana',doge:'dogecoin',xrp:'ripple',bnb:'binancecoin'}[x]||x));
+ const u=[...new Set(ids)].slice(0,3);if(!u.length)return [];
+ const d=await J('https://api.coingecko.com/api/v3/simple/price?ids='+u.join(',')+'&vs_currencies=usd,egp',7000);if(!d)return [];
+ return u.filter(k=>d[k]).map(k=>({title:k,text:(k+': '+d[k].usd+' دولار'+(d[k].egp?' — '+d[k].egp+' جنيه':'')).slice(0,300),url:'https://www.coingecko.com/en/coins/'+k,site:'CoinGecko',q:4}))}catch(e){return []}}
 async function retrieve(q0,onStatus){
  const ar=isAr(q0),a=ar?'ar':'en';let q=kw(q0)||q0;
  const names=[];const jobs=[];
@@ -370,6 +390,16 @@ async function retrieve(q0,onStatus){
  if(NEWS){add('أخبار ويكيبيديا',wfeed(a));if(ar)add('Wikipedia News En',wfeed('en'));add('ويكي أخبار',wnews('en.wikinews.org',kw(q0).replace(/[\u0600-\u06FF]+/g,' ').trim()||'news'));if(a=='ar')add('ويكي أخبار ع',wnews('ar.wikinews.org',q))}
  if(/اقتباس|مقولة|قال|قول مشهور|quote|quotes|said/i.test(q0))add('ويكي اقتباس',wq(a+'.wikiquote.org',q,2,800));
  if(/معنى|يعني ايه|يعني إيه|مرادف|تعريف كلمة|meaning of|definition|synonym|etymology/i.test(q0))add('ويكاموس',wq(a+'.wiktionary.org',q,2,700));
+ const health=/(مرض|علاج|دواء|صحة|صحه|طب|سرطان|سكر|ضغط|فيتامين|أعراض|اعراض|symptom|disease|treatment|drug|medical|health|clinical)/i.test(q0);
+ const tech=/(كود|برمجة|برمجه|جافا|بايثون|جافاسكريبت|خطأ|ايرور|error|code|python|javascript|typescript|react|api|sql|linux|github|npm)/i.test(q0);
+ const booky2=/(كتاب|روايه|رواية|مؤلف|مكتبة|book|novel|author|library)/i.test(q0);
+ const chem=/(كيمياء|مركب|جزيء|جزيئي|حمض|chemical|compound|molecule|aspirin)/i.test(q0);
+ const crypto=/(بيتكوين|عملة رقمية|عملات رقمية|bitcoin|ethereum|crypto|btc|eth)/i.test(q0);
+ if(health){add('Europe PMC',europepmc(q));add('ClinicalTrials',trials(q))}
+ if(tech){add('GitHub',ghrepo(q));add('Stack Overflow',seqa(q))}
+ if(booky2)add('Open Library',openlib2(q));
+ if(chem)add('PubChem',pubchem(q));
+ if(crypto)add('CoinGecko',coingecko(q0));
  if(/سفر|رحلة|سياحة|فندق|مكان سياحي|travel|trip|tourist|visit|itinerary/i.test(q0))add('ويكي سفر',wq(a+'.wikivoyage.org',q,2,1000));
  if(/code|bug|error|javascript|python|java|html|css|sql|api|برمجة|كود|خطأ|دالة|function|react|android|linux|git/i.test(q0))add('Stack Overflow',stackx(kw(q0)));
  if(/paper|research|journal|doi|citation|بحث علمي|ورقة بحثية|دراسة|study/i.test(q0))add('Crossref',crossr(kw(q0)));
@@ -528,6 +558,69 @@ async function readLink(q,bm,bd,say,ext,txt){
   bm.s=[{title:pg.title||host,url:u,site:host,tag:''}];
   fillBot(bd,bm);
 }
+
+/* ---------- weather and currency: real numbers, no model ---------- */
+const CUR = { 'دولار':'USD','دولار أمريكي':'USD','يورو':'EUR','ريال':'SAR','ريال سعودي':'SAR','درهم':'AED','درهم إماراتي':'AED','جنيه':'EGP','جنيه مصري':'EGP','دينار':'KWD','دينار كويتي':'KWD','استرليني':'GBP','إسترليني':'GBP','جنية':'EGP','usd':'USD','eur':'EUR','sar':'SAR','aed':'AED','egp':'EGP','gbp':'GBP','kwd':'KWD','ريال قطري':'QAR','قطري':'QAR' };
+function fxAsk(q){
+  if(!/(بكام|كام|سعر|أسعار|اسعار|صرف|حوّل|حول|تحويل|exchange|rate)/i.test(q)) return null;
+  const cur=(q.match(/(دولار أمريكي|دولار|يورو|ريال سعودي|ريال قطري|ريال|درهم إماراتي|درهم|جنيه مصري|جنيه|جنية|دينار كويتي|دينار|استرليني|إسترليني|usd|eur|sar|aed|egp|gbp|kwd|qar)/i)||[])[0];
+  if(!cur) return null;
+  const from=CUR[cur]||CUR[cur.toLowerCase()]; if(!from) return null;
+  const to=(q.match(/(?:ب|إلى|الى|في)\s*(الجنيه المصري|الجنيه|المصري|جنيه مصري|جنيه|جنية)/)||[])[0]?'EGP':(from==='EGP'?'USD':'EGP');
+  const amt=(q.match(/(\d+(?:[.,]\d+)?)/)||[])[1];
+  return {from:from,to:to,amount:amt?parseFloat(String(amt).replace(',','.')):1};
+}
+async function fxAnswer(x){
+  const d=await J('https://open.er-api.com/v6/latest/'+x.from,8000);
+  if(!d||!d.rates||!d.rates[x.to]) return null;
+  const r=d.rates[x.to]; const val=(x.amount*r);
+  const f=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
+  return { text:'سعر الصرف دلوقتي: 1 '+x.from+' = '+f(r)+' '+x.to+'\n'+(x.amount!==1?f(x.amount)+' '+x.from+' = '+f(val)+' '+x.to+'\n':'')+'المصدر: open.er-api.com — آخر تحديث '+(d.time_last_update_utc||'')+'\n\nملاحظة: ده سعر السوق الوسيط، البنوك بتحسب فرق بسيط.', src:{site:'open.er-api.com',title:x.from+'/'+x.to+' = '+f(r),url:'https://open.er-api.com/v6/latest/'+x.from} };
+}
+const WMO={0:'صافي',1:'صافي تقريبًا',2:'غيوم خفيفة',3:'غيوم',45:'شبورة',48:'شبورة متجمدة',51:'رشاش خفيف',53:'رشاش',55:'رشاش كثيف',61:'مطر خفيف',63:'مطر',65:'مطر غزير',66:'مطر متجمد',67:'مطر متجمد غزير',71:'تلج خفيف',73:'تلج',75:'تلج كثيف',77:'حبيبات تلج',80:'زخات مطر خفيفة',81:'زخات مطر',82:'زخات غزيرة',85:'زخات تلج',86:'زخات تلج غزيرة',95:'عاصفة رعدية',96:'عاصفة رعدية مع تلج',99:'عاصفة رعدية شديدة'};
+function wxAsk(q){
+  if(!/(الجو|الطقس|درجة الحرارة|درجات الحرارة|حرارة|مطر|مطرة|شمس|weather|temperature|forecast)/i.test(q)) return '';
+  let c=q.replace(/(الجو|الطقس|درجة الحرارة|درجات الحرارة|حرارة|مطر|مطرة|شمس|النهاردة|النهارده|اليوم|بكرة|غدا|غدًا|بكره|دلوقتي|كام|ايه|إيه|هو|في|ب|عن|من|weather|temperature|forecast|today|tomorrow|\?|؟)/gi,' ').replace(/\s+/g,' ').trim();
+  return c || 'القاهرة';
+}
+async function wxAnswer(city){
+  const g=await J('https://geocoding-api.open-meteo.com/v1/search?count=1&language=ar&name='+encodeURIComponent(city.slice(0,60)),8000);
+  const r=g&&g.results&&g.results[0];
+  if(!r) return null;
+  const w=await J('https://api.open-meteo.com/v1/forecast?latitude='+r.latitude+'&longitude='+r.longitude+'&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=auto&forecast_days=3',9000);
+  if(!w||!w.current) return null;
+  const c=w.current, d=w.daily;
+  const desc=WMO[c.weather_code]||'—';
+  let t='🌡️ الجو في '+r.name+(r.country?' ('+r.country+')':'')+':\n';
+  t+='دلوقتي: '+Math.round(c.temperature_2m)+'° (بيحس كأنه '+Math.round(c.apparent_temperature)+'°) — '+desc+'\n';
+  t+='رطوبة '+Math.round(c.relative_humidity_2m)+'% · ريح '+Math.round(c.wind_speed_10m)+' كم/س\n';
+  if(d&&d.time) for(let i=0;i<Math.min(3,d.time.length);i++) t+=(i===0?'النهاردة':i===1?'بكرة':'بعد بكرة')+': '+Math.round(d.temperature_2m_min[i])+'° → '+Math.round(d.temperature_2m_max[i])+'° — '+(WMO[d.weather_code[i]]||'—')+'\n';
+  t+='\nالمصدر: Open-Meteo (نموذج الطقس، تحديث كل ساعة)';
+  return { text:t.trim(), src:{site:'Open-Meteo',title:'طقس '+r.name,url:'https://open-meteo.com/'} };
+}
+function cryptoAsk(q){
+  if(!/(سعر|بكام|كام|price|worth)/i.test(q)) return '';
+  const m=q.match(/bitcoin|btc|ethereum|eth|solana|sol|dogecoin|doge|ripple|xrp|binance|bnb|بيتكوين|ايثيريوم|إيثيريوم|سولانا|دوجكوين|ريبل/i);
+  return m?m[0]:'';
+}
+async function cryptoAnswer(tok){
+  const map={btc:'bitcoin',eth:'ethereum',sol:'solana',doge:'dogecoin',xrp:'ripple',bnb:'binancecoin',بيتكوين:'bitcoin',ايثيريوم:'ethereum',إيثيريوم:'ethereum',سولانا:'solana',دوجكوين:'dogecoin',ريبل:'ripple'};
+  const id=map[String(tok).toLowerCase()]||map[tok]||String(tok).toLowerCase();
+  const f=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
+  const d=await J('https://api.coingecko.com/api/v3/simple/price?ids='+encodeURIComponent(id)+'&vs_currencies=usd,egp',9000);
+  if(d&&d[id]&&d[id].usd){const c=d[id];return {text:'💰 '+id+':\n'+f(c.usd)+' دولار أمريكي'+(c.egp?'\n'+f(c.egp)+' جنيه مصري':'')+'\n\nالمصدر: CoinGecko (سعر لحظي)',src:{site:'CoinGecko',title:id,url:'https://www.coingecko.com/en/coins/'+id}}}
+  const sym={bitcoin:'BTC',ethereum:'ETH',solana:'SOL',dogecoin:'DOGE',ripple:'XRP',binancecoin:'BNB'}[id];
+  if(sym){
+    const cb=await J('https://api.coinbase.com/v2/prices/'+sym+'-USD/spot',8000);
+    const usd=cb&&cb.data&&parseFloat(cb.data.amount);
+    if(usd){
+      const fx=await J('https://open.er-api.com/v6/latest/USD',8000);
+      const egp=fx&&fx.rates&&fx.rates.EGP?usd*fx.rates.EGP:0;
+      return {text:'💰 '+id+':\n'+f(usd)+' دولار أمريكي'+(egp?'\n'+f(egp)+' جنيه مصري':'')+'\n\nالمصدر: Coinbase (سعر لحظي)',src:{site:'Coinbase',title:id,url:'https://www.coinbase.com/price/'+id}};
+    }
+  }
+  return null;
+}
 /* ---------- send ---------- */
 function setBusy(b){busy=b;$('#go').innerHTML=b?ICON('stop'):ICON('send')}
 let lastQ='';
@@ -545,9 +638,33 @@ async function send(re){
  const say=t=>{stat.innerHTML=t?`<span class="dots"><span></span><span></span><span></span></span><span>${esc(t)}</span>`:''};
  setBusy(true);ctl=new AbortController();say('بفكر...');
  try{
+  const fx=(!att&&!imgMode&&!vidMode)?fxAsk(q):null;
+  const wx=(!att&&!imgMode&&!vidMode&&!fx)?wxAsk(q):'';
+  const cp=(!att&&!imgMode&&!vidMode&&!fx&&wx==='')?cryptoAsk(q):'';
   const media=(!att&&!imgMode&&!vidMode)?mediaFrom(q):null;
   const vtopic=(!att&&!imgMode&&!vidMode&&!media)?videoAsk(q):'';
-  if(media){await playMedia(media,q,bm,bd,say)}
+  if(fx){
+    say('بجيب سعر الصرف...');
+    const r=await fxAnswer(fx);
+    say('');
+    if(r){bm.t=r.text;bm.s=[r.src]}else{bm.t='مش عارف أجيب سعر الصرف دلوقتي، جرّب تاني بعد شوية.'}
+    fillBot(bd,bm);
+  }
+  else if(wx!==''){
+    say('بجيب حالة الجو...');
+    const r=wx?await wxAnswer(wx):null;
+    say('');
+    if(r){bm.t=r.text;bm.s=[r.src]}else{bm.t='مش لاقي المدينة دي. اكتب اسم المدينة بشكل أوضح (مثال: القاهرة، الإسكندرية).'}
+    fillBot(bd,bm);
+  }
+  else if(cp){
+    say('بجيب السعر...');
+    const r=await cryptoAnswer(cp);
+    say('');
+    if(r){bm.t=r.text;bm.s=[r.src]}else{bm.t='مش عارف أجيب السعر دلوقتي، جرّب تاني.'}
+    fillBot(bd,bm);
+  }
+  else if(media){await playMedia(media,q,bm,bd,say)}
   else if(vtopic){await playSearch(vtopic,q,bm,bd,say)}
   else if(vidMode){await makeVideo(q,bm,bd,say,ext,txt)}
   else if(imgMode){await makeImage(q,bm,bd,say,ext,txt)}
